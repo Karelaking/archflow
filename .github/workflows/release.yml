@@ -1,0 +1,268 @@
+name: Release Desktop
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "desktop/tauri.conf.json"
+      - "desktop/Cargo.toml"
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Mark the GitHub release as a prerelease"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    name: Detect version bump
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify versions are synced
+        run: pnpm version:check
+
+      - name: Check whether to create a release
+        id: check
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          SHOULD_RELEASE="false"
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            SHOULD_RELEASE="true"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" || -z "$BEFORE_SHA" ]]; then
+              echo "Initial push detected; skipping automatic release. Bump package.json or run workflow_dispatch to release."
+            else
+              BEFORE_VERSION="$(git show "${BEFORE_SHA}:package.json" 2>/dev/null | node -e "const fs=require('fs'); const data=fs.readFileSync(0,'utf8'); console.log(data ? JSON.parse(data).version : '');")"
+              echo "Previous version: ${BEFORE_VERSION:-<none>} | Current version: ${VERSION}"
+              if [[ "$VERSION" != "$BEFORE_VERSION" ]]; then
+                SHOULD_RELEASE="true"
+              else
+                echo "package.json version did not change; skipping release."
+              fi
+            fi
+          fi
+
+          if [[ "$SHOULD_RELEASE" == "true" ]]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+              echo "Tag ${TAG} already exists on origin; skipping release."
+              SHOULD_RELEASE="false"
+            fi
+          fi
+
+          PRERELEASE="false"
+          if [[ "$INPUT_PRERELEASE" == "true" || "$VERSION" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Result: should_release=${SHOULD_RELEASE}, tag=${TAG}, prerelease=${PRERELEASE}"
+
+  create-release:
+    name: Create draft release
+    needs: check-version
+    if: needs.check-version.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create draft GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.check-version.outputs.tag }}
+          VERSION: ${{ needs.check-version.outputs.version }}
+          PRERELEASE: ${{ needs.check-version.outputs.prerelease }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [[ "$PRERELEASE" == "true" ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          gh release create "$TAG" \
+            --target "$TARGET_SHA" \
+            --title "ArchFlow v${VERSION}" \
+            --draft \
+            --generate-notes \
+            $PRERELEASE_FLAG
+
+  build-desktop:
+    name: Build (${{ matrix.label }})
+    needs: [check-version, create-release]
+    if: needs.check-version.outputs.should_release == 'true'
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: windows-x64
+            os: windows-latest
+            target: ""
+            args: ""
+          - label: linux-x64
+            os: ubuntu-22.04
+            target: ""
+            args: ""
+          - label: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            args: "--target aarch64-apple-darwin"
+          - label: macos-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            args: "--target x86_64-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Linux system dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            xdg-utils
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop -> target
+          key: ${{ matrix.label }}
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Tauri desktop bundles
+        env:
+          # Enable static export in Next.js during the Tauri build
+          TAURI_BUILD: "1"
+        run: pnpm tauri build ${{ matrix.args }}
+
+      - name: Upload installers to draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.check-version.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+          LABEL: ${{ matrix.label }}
+        run: |
+          shopt -s nullglob
+
+          if [[ -n "$TARGET" ]]; then
+            BUNDLE_DIR="desktop/target/${TARGET}/release/bundle"
+          else
+            BUNDLE_DIR="desktop/target/release/bundle"
+          fi
+
+          echo "Scanning bundle directory: ${BUNDLE_DIR}"
+          ASSETS=()
+          for f in \
+            "${BUNDLE_DIR}"/nsis/*.exe \
+            "${BUNDLE_DIR}"/msi/*.msi \
+            "${BUNDLE_DIR}"/appimage/*.AppImage \
+            "${BUNDLE_DIR}"/deb/*.deb \
+            "${BUNDLE_DIR}"/rpm/*.rpm \
+            "${BUNDLE_DIR}"/dmg/*.dmg \
+            "${BUNDLE_DIR}"/macos/*.app.tar.gz; do
+            ASSETS+=("$f")
+          done
+
+          if [[ ${#ASSETS[@]} -eq 0 ]]; then
+            echo "::error::No installer artifacts found under ${BUNDLE_DIR}"
+            find "$BUNDLE_DIR" -maxdepth 3 -ls || true
+            exit 1
+          fi
+
+          printf 'Found %d artifacts:\n' "${#ASSETS[@]}"
+          printf '  - %s\n' "${ASSETS[@]}"
+
+          # Generate SHA-256 checksums for this platform's artifacts
+          CHECKSUM_FILE="SHA256SUMS-${LABEL}.txt"
+          : > "$CHECKSUM_FILE"
+          for f in "${ASSETS[@]}"; do
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "$f" | awk -v name="$(basename "$f")" '{print $1 "  " name}' >> "$CHECKSUM_FILE"
+            else
+              shasum -a 256 "$f" | awk -v name="$(basename "$f")" '{print $1 "  " name}' >> "$CHECKSUM_FILE"
+            fi
+          done
+
+          gh release upload "$TAG" "${ASSETS[@]}" "$CHECKSUM_FILE" --clobber
+
+  publish-release:
+    name: Publish GitHub release
+    needs: [check-version, create-release, build-desktop]
+    if: needs.check-version.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.check-version.outputs.tag }}
+          PRERELEASE: ${{ needs.check-version.outputs.prerelease }}
+        run: |
+          if [[ "$PRERELEASE" == "true" ]]; then
+            gh release edit "$TAG" --draft=false
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi

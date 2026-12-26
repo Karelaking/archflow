@@ -1,0 +1,32 @@
+name: Feature Request
+description: Suggest an improvement or new feature for ArchFlow
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem does this feature solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe what you would like to see.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Area
+      options:
+        - Shared / UI
+        - Web only
+        - Desktop (Tauri) only
+        - CI / Release
+    validations:
+      required: false
