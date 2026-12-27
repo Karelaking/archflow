@@ -8,7 +8,7 @@ import {
 } from "@xyflow/react";
 import { create } from "zustand";
 import { autoLayoutDiagram, type LayoutDirection } from "@/src/lib/layout";
-import { createDefaultNode, makeId } from "@/src/lib/nodeFactory";
+import { createDefaultNode, makeId, normalizeNodeType } from "@/src/lib/nodeFactory";
 import { LLD_TEMPLATES } from "@/src/lib/templates";
 import type {
   ArchFlowDocument,
@@ -152,8 +152,8 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   showMinimap: true,
   defaultRelation: "association",
   defaultRouteStyle: "smoothstep",
-  leftOpen: true,
-  rightOpen: true,
+  leftOpen: false,
+  rightOpen: false,
   codeDrawerOpen: false,
   commandOpen: false,
   importOpen: false,
@@ -172,7 +172,10 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
               ? parsed.activePageId
               : parsed.pages[0].id;
           set({
-            pages: parsed.pages,
+            pages: parsed.pages.map((p) => ({
+              ...p,
+              nodes: p.nodes.map(normalizeNodeType),
+            })),
             activePageId: validActive,
             hydrated: true,
           });
@@ -348,7 +351,6 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
       })),
       selectedEdgeId: newEdge.id,
       selectedNodeId: null,
-      rightOpen: true,
     }));
     get().persist();
   },
@@ -367,7 +369,6 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
       })),
       selectedNodeId: node.id,
       selectedEdgeId: null,
-      rightOpen: true,
     }));
     get().persist();
     return node;
@@ -585,7 +586,10 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   importDocument: (doc) => {
     get().pushHistory();
     set({
-      pages: doc.pages,
+      pages: doc.pages.map((p) => ({
+        ...p,
+        nodes: p.nodes.map(normalizeNodeType),
+      })),
       activePageId: doc.activePageId,
       selectedNodeId: null,
       selectedEdgeId: null,

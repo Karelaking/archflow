@@ -8,19 +8,12 @@ export function makeId(prefix = "id"): string {
 }
 
 export function reactFlowTypeForKind(kind: LldNodeKind): string {
-  switch (kind) {
-    case "class":
-    case "abstract":
-    case "interface":
-    case "enum":
-      return "umlClass";
-    case "table":
-      return "erTable";
-    case "frame":
-      return "groupFrame";
-    default:
-      return "archNode";
-  }
+  return kind;
+}
+
+export function normalizeNodeType(node: LldNode): LldNode {
+  const targetType = reactFlowTypeForKind(node.data.kind);
+  return node.type === targetType ? node : { ...node, type: targetType };
 }
 
 export function createDefaultNode(

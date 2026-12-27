@@ -1,0 +1,92 @@
+"use client";
+
+import type { NodeProps } from "@xyflow/react";
+import { Lock } from "lucide-react";
+import { NodeHandles } from "@/src/components/nodes/NodeHandles";
+import { ACCENT_META, type LldNode } from "@/src/types/lld";
+
+export function InterfaceNode({ data, selected }: NodeProps<LldNode>) {
+  const accent = ACCENT_META[data.accent] ?? ACCENT_META.sky;
+  const fields = data.fields ?? [];
+  const methods = data.methods ?? [];
+
+  return (
+    <div
+      className="group relative min-w-[236px] max-w-[340px] rounded-xl border-[1.5px] border-dashed bg-card text-foreground transition-shadow"
+      style={{
+        borderColor: selected ? accent.hex : accent.border,
+        boxShadow: selected
+          ? `0 0 0 2px ${accent.border}, 0 10px 26px -8px rgba(0,0,0,0.28)`
+          : "0 2px 8px -4px rgba(0,0,0,0.12)",
+      }}
+    >
+      <NodeHandles />
+
+      <div
+        className="flex items-center gap-2.5 rounded-t-[10px] border-b border-dotted px-3 py-2"
+        style={{ borderBottomColor: accent.border }}
+      >
+        <span
+          aria-hidden="true"
+          className="flex h-6 w-6 shrink-0 rotate-45 items-center justify-center rounded-[3px] border-[1.5px] bg-card font-mono text-[11px] font-bold"
+          style={{ borderColor: accent.hex, color: accent.hex }}
+        >
+          <span className="-rotate-45">I</span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold leading-tight">
+              {data.name || "Untitled"}
+            </span>
+            {data.locked ? (
+              <Lock className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
+            ) : null}
+          </div>
+          <span
+            className="mt-0.5 inline-block rounded px-1.5 py-px font-mono text-[9.5px] font-semibold leading-tight tracking-wide"
+            style={{ backgroundColor: accent.softBg, color: accent.hex }}
+          >
+            «{data.stereotype || "interface"}»
+          </span>
+        </div>
+      </div>
+
+      {fields.length > 0 ? (
+        <div className="border-b border-dotted border-border px-3 py-1.5 font-mono text-[11px] leading-relaxed">
+          {fields.map((f) => (
+            <div key={f.id} className="flex items-baseline gap-1.5 truncate">
+              <span className="w-3 shrink-0 font-semibold" style={{ color: accent.hex }}>
+                {f.visibility}
+              </span>
+              <span className="text-foreground">
+                {f.isReadonly ? "readonly " : ""}
+                {f.name}
+              </span>
+              <span className="text-muted-foreground">:</span>
+              <span className="truncate text-muted-foreground">{f.type}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="px-3 py-1.5 font-mono text-[11px] leading-relaxed">
+        {methods.length === 0 ? (
+          <div className="italic text-muted-foreground">no methods</div>
+        ) : (
+          methods.map((m) => (
+            <div key={m.id} className="flex items-baseline gap-1.5 truncate italic">
+              <span className="w-3 shrink-0 font-semibold" style={{ color: accent.hex }}>
+                {m.visibility}
+              </span>
+              <span className="truncate text-foreground">
+                {m.name}({m.params})
+              </span>
+              <span className="text-muted-foreground">:</span>
+              <span className="shrink-0 text-muted-foreground">{m.returnType}</span>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

@@ -37,7 +37,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
     nodes: [
       {
         id: "pl_lot",
-        type: "umlClass",
+        type: "class",
         position: { x: 260, y: 20 },
         data: {
           kind: "class",
@@ -58,7 +58,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_floor",
-        type: "umlClass",
+        type: "class",
         position: { x: 20, y: 280 },
         data: {
           kind: "class",
@@ -75,7 +75,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_spot",
-        type: "umlClass",
+        type: "class",
         position: { x: 20, y: 500 },
         data: {
           kind: "class",
@@ -94,7 +94,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_ticket",
-        type: "umlClass",
+        type: "class",
         position: { x: 320, y: 280 },
         data: {
           kind: "class",
@@ -113,7 +113,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_vehicle",
-        type: "umlClass",
+        type: "abstract",
         position: { x: 320, y: 500 },
         data: {
           kind: "abstract",
@@ -131,7 +131,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_fee",
-        type: "umlClass",
+        type: "interface",
         position: { x: 640, y: 260 },
         data: {
           kind: "interface",
@@ -146,7 +146,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_hourly",
-        type: "umlClass",
+        type: "class",
         position: { x: 640, y: 450 },
         data: {
           kind: "class",
@@ -162,7 +162,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_spot_type",
-        type: "umlClass",
+        type: "enum",
         position: { x: 20, y: 710 },
         data: {
           kind: "enum",
@@ -174,7 +174,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "pl_note",
-        type: "archNode",
+        type: "note",
         position: { x: 640, y: 40 },
         data: {
           kind: "note",
@@ -203,7 +203,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
     nodes: [
       {
         id: "rl_client",
-        type: "archNode",
+        type: "actor",
         position: { x: 40, y: 210 },
         data: {
           kind: "actor",
@@ -215,7 +215,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "rl_mw",
-        type: "archNode",
+        type: "service",
         position: { x: 280, y: 190 },
         data: {
           kind: "service",
@@ -227,7 +227,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "rl_iface",
-        type: "umlClass",
+        type: "interface",
         position: { x: 560, y: 40 },
         data: {
           kind: "interface",
@@ -242,7 +242,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "rl_tb",
-        type: "umlClass",
+        type: "class",
         position: { x: 460, y: 260 },
         data: {
           kind: "class",
@@ -260,7 +260,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "rl_sw",
-        type: "umlClass",
+        type: "class",
         position: { x: 760, y: 260 },
         data: {
           kind: "class",
@@ -277,7 +277,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "rl_store",
-        type: "umlClass",
+        type: "interface",
         position: { x: 610, y: 490 },
         data: {
           kind: "interface",
@@ -308,7 +308,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
     nodes: [
       {
         id: "er_users",
-        type: "erTable",
+        type: "table",
         position: { x: 40, y: 60 },
         data: {
           kind: "table",
@@ -325,7 +325,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "er_orders",
-        type: "erTable",
+        type: "table",
         position: { x: 380, y: 60 },
         data: {
           kind: "table",
@@ -343,7 +343,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "er_items",
-        type: "erTable",
+        type: "table",
         position: { x: 380, y: 340 },
         data: {
           kind: "table",
@@ -361,7 +361,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "er_products",
-        type: "erTable",
+        type: "table",
         position: { x: 40, y: 340 },
         data: {
           kind: "table",
@@ -392,7 +392,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
     nodes: [
       {
         id: "st_ctx",
-        type: "umlClass",
+        type: "class",
         position: { x: 40, y: 120 },
         data: {
           kind: "class",
@@ -409,7 +409,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "st_iface",
-        type: "umlClass",
+        type: "interface",
         position: { x: 400, y: 40 },
         data: {
           kind: "interface",
@@ -424,7 +424,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "st_card",
-        type: "umlClass",
+        type: "class",
         position: { x: 260, y: 270 },
         data: {
           kind: "class",
@@ -438,7 +438,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "st_upi",
-        type: "umlClass",
+        type: "class",
         position: { x: 560, y: 270 },
         data: {
           kind: "class",
@@ -465,7 +465,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
     nodes: [
       {
         id: "ob_pub",
-        type: "umlClass",
+        type: "class",
         position: { x: 40, y: 120 },
         data: {
           kind: "class",
@@ -483,7 +483,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "ob_iface",
-        type: "umlClass",
+        type: "interface",
         position: { x: 400, y: 40 },
         data: {
           kind: "interface",
@@ -498,7 +498,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "ob_email",
-        type: "umlClass",
+        type: "class",
         position: { x: 260, y: 260 },
         data: {
           kind: "class",
@@ -512,7 +512,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "ob_metrics",
-        type: "umlClass",
+        type: "class",
         position: { x: 540, y: 260 },
         data: {
           kind: "class",
@@ -539,7 +539,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
     nodes: [
       {
         id: "fa_creator",
-        type: "umlClass",
+        type: "abstract",
         position: { x: 40, y: 40 },
         data: {
           kind: "abstract",
@@ -555,7 +555,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "fa_sms_f",
-        type: "umlClass",
+        type: "class",
         position: { x: 40, y: 260 },
         data: {
           kind: "class",
@@ -569,7 +569,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "fa_prod",
-        type: "umlClass",
+        type: "interface",
         position: { x: 380, y: 40 },
         data: {
           kind: "interface",
@@ -584,7 +584,7 @@ export const LLD_TEMPLATES: LldTemplate[] = [
       },
       {
         id: "fa_sms",
-        type: "umlClass",
+        type: "class",
         position: { x: 380, y: 260 },
         data: {
           kind: "class",
