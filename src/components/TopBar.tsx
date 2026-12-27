@@ -1,34 +1,47 @@
 "use client";
 
 import {
-  AlertTriangle,
-  Check,
-  ChevronDown,
-  Code2,
-  Download,
-  FilePlus2,
-  LayoutGrid,
-  Magnet,
-  MoreHorizontal,
-  Network,
-  PanelLeft,
-  PanelRight,
-  Pencil,
-  Redo2,
-  Search,
-  Trash2,
-  Undo2,
-  Upload,
-} from "lucide-react";
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckTickCircleIcon,
+  ChevronDownIcon,
+  CodeIcon,
+  DownloadBarDownIcon,
+  FilterHorizontalIcon,
+  FolderIcon,
+  LaptopIcon,
+  LayerThreeIcon,
+  LayoutGridStackDownIcon,
+  LayoutGridStackLeftIcon,
+  MapIcon,
+  MoonIcon,
+  PinIcon,
+  PlusIcon,
+  SearchIcon,
+  SidebarMenuIcon,
+  SunIcon,
+  ThreeDotsMenuHorizontalIcon,
+  UploadBarUpIcon,
+} from "@pikaicons/core-free";
 import { useTheme } from "next-themes";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { AppIcon } from "@/components/icon";
 import { ModeToggle } from "@/components/mode-toggle";
-import { generateCode } from "@/src/lib/codegen";
+import { applyThemeWithTransition } from "@/components/theme-transition";
+import { Button } from "@/components/ui/button";
 import {
-  downloadTextFile,
-  exportCanvasAsImage,
-  serializeDocument,
-} from "@/src/lib/export";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { generateCode } from "@/src/lib/codegen";
+import { downloadTextFile, exportCanvasAsImage, serializeDocument } from "@/src/lib/export";
 import { lintDiagram } from "@/src/lib/linter";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
 
@@ -36,30 +49,35 @@ interface TopBarProps {
   canvasContainerRef: React.RefObject<HTMLDivElement | null>;
 }
 
-type OpenMenu = "pages" | "export" | "more" | null;
-
 export function TopBar({ canvasContainerRef }: TopBarProps) {
-  const { resolvedTheme } = useTheme();
-  const headerRef = useRef<HTMLElement | null>(null);
-
-  const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
-  const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  const { theme, setTheme } = useTheme();
+  const [editingTitle, setEditingTitle] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
+  const vaults = useDiagramStore((s) => s.vaults);
+  const activeVaultId = useDiagramStore((s) => s.activeVaultId);
   const pages = useDiagramStore((s) => s.pages);
   const activePageId = useDiagramStore((s) => s.activePageId);
-  const setActivePage = useDiagramStore((s) => s.setActivePage);
-  const addPage = useDiagramStore((s) => s.addPage);
+
+  const vaultExplorerOpen = useDiagramStore((s) => s.vaultExplorerOpen);
+  const setVaultExplorerOpen = useDiagramStore((s) => s.setVaultExplorerOpen);
+  const setVaultModalOpen = useDiagramStore((s) => s.setVaultModalOpen);
+  const switchVault = useDiagramStore((s) => s.switchVault);
+  const createFile = useDiagramStore((s) => s.createFile);
+  const createFolder = useDiagramStore((s) => s.createFolder);
   const renamePage = useDiagramStore((s) => s.renamePage);
-  const deletePage = useDiagramStore((s) => s.deletePage);
+
+  const applyAutoLayout = useDiagramStore((s) => s.applyAutoLayout);
   const pastCount = useDiagramStore((s) => s.past.length);
   const futureCount = useDiagramStore((s) => s.future.length);
   const undo = useDiagramStore((s) => s.undo);
   const redo = useDiagramStore((s) => s.redo);
-  const applyAutoLayout = useDiagramStore((s) => s.applyAutoLayout);
   const snapToGrid = useDiagramStore((s) => s.snapToGrid);
   const toggleSnapToGrid = useDiagramStore((s) => s.toggleSnapToGrid);
+  const showMinimap = useDiagramStore((s) => s.showMinimap);
+  const toggleMinimap = useDiagramStore((s) => s.toggleMinimap);
   const leftOpen = useDiagramStore((s) => s.leftOpen);
   const setLeftOpen = useDiagramStore((s) => s.setLeftOpen);
   const rightOpen = useDiagramStore((s) => s.rightOpen);
@@ -70,46 +88,30 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
   const setImportOpen = useDiagramStore((s) => s.setImportOpen);
   const setSelection = useDiagramStore((s) => s.setSelection);
 
-  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const activeVault = vaults.find((v) => v.id === activeVaultId) ?? vaults[0];
+  const activePage = pages.find((p) => p.id === activePageId) ?? null;
+
   const issueCount = useMemo(
     () =>
-      lintDiagram(activePage.nodes, activePage.edges).filter(
-        (d) => d.severity === "error" || d.severity === "warning"
-      ).length,
-    [activePage.nodes, activePage.edges]
+      activePage
+        ? lintDiagram(activePage.nodes, activePage.edges).filter(
+            (d) => d.severity === "error" || d.severity === "warning"
+          ).length
+        : 0,
+    [activePage]
   );
 
-  // Close open dropdown menu on outside click or Escape
-  useEffect(() => {
-    if (!openMenu) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!headerRef.current?.contains(e.target as Node)) {
-        setOpenMenu(null);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMenu(null);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [openMenu]);
-
   const handleExportImage = async (format: "png" | "svg") => {
-    setOpenMenu(null);
+    if (!activePage) return;
     const el = canvasContainerRef.current?.querySelector(".react-flow") as HTMLElement | null;
     if (!el) return;
     try {
       const bg =
-        getComputedStyle(document.documentElement).getPropertyValue("--background").trim() ||
-        (resolvedTheme === "dark" ? "#0c0e14" : "#f6f7fa");
-      const safeName =
-        activePage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "archflow";
+        getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim() ||
+        getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+      const safeName = activePage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "archflow";
       await exportCanvasAsImage(el, format, safeName, bg);
-      setExportStatus(`Saved .${format}`);
+      setExportStatus(`Exported ${format.toUpperCase()}`);
       window.setTimeout(() => setExportStatus(null), 1800);
     } catch {
       setExportStatus("Export failed");
@@ -118,7 +120,6 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
   };
 
   const handleExportJson = () => {
-    setOpenMenu(null);
     downloadTextFile(
       "archflow-workspace.json",
       serializeDocument(pages, activePageId),
@@ -127,9 +128,8 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
   };
 
   const handleExportMermaid = () => {
-    setOpenMenu(null);
-    const safeName =
-      activePage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "diagram";
+    if (!activePage) return;
+    const safeName = activePage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "diagram";
     downloadTextFile(
       `${safeName}.mmd`,
       generateCode("mermaid", activePage.nodes, activePage.edges),
@@ -137,440 +137,443 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
     );
   };
 
-  const commitRename = () => {
-    if (editingPageId) renamePage(editingPageId, draftName);
-    setEditingPageId(null);
+  const commitTitle = () => {
+    if (activePage) renamePage(activePage.id, draftName);
+    setEditingTitle(false);
   };
 
-  const ghostBtn =
-    "inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
-  const menuItemCls =
-    "flex w-full items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40";
+  const setThemeSmooth = (next: "light" | "dark" | "system") => {
+    applyThemeWithTransition(next, setTheme, menuTriggerRef.current);
+  };
 
   return (
-    <header
-      ref={headerRef}
-      className="relative z-40 flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-3 backdrop-blur"
-    >
-      {/* Left: Sidebar toggle, brand mark, active page switcher */}
-      <div className="flex min-w-0 items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setLeftOpen(!leftOpen)}
-          title={leftOpen ? "Hide elements panel" : "Show elements panel"}
-          aria-label={leftOpen ? "Hide elements panel" : "Show elements panel"}
-          aria-pressed={leftOpen}
-          className={`${ghostBtn} h-7 w-7 justify-center px-0 ${
-            leftOpen ? "text-foreground" : ""
-          }`}
+    <header className="relative flex h-11 shrink-0 select-none items-center justify-between gap-2 border-b border-border bg-background/95 px-2.5 backdrop-blur-xs sm:px-3">
+      {/* Left: Sidebar toggle + vault switcher + inline rename title */}
+      <div className="relative z-10 flex min-w-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setVaultExplorerOpen(!vaultExplorerOpen)}
+          aria-label="Toggle vault explorer"
+          aria-pressed={vaultExplorerOpen}
+          title="Vault explorer"
+          className="rounded-lg text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
         >
-          <PanelLeft className="h-3.5 w-3.5" />
-        </button>
+          <AppIcon icon={SidebarMenuIcon} size={15} strokeWidth={1.65} />
+        </Button>
 
-        <div
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground"
-          title="ArchFlow"
-        >
-          A
-        </div>
-
-        <span className="text-border select-none" aria-hidden="true">
-          /
-        </span>
-
-        {/* Active page dropdown switcher */}
-        <div className="relative min-w-0">
-          {editingPageId === activePage.id && openMenu !== "pages" ? (
-            <input
-              autoFocus
-              type="text"
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              onBlur={commitRename}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitRename();
-                else if (e.key === "Escape") setEditingPageId(null);
-              }}
-              className="h-7 w-40 rounded-md border border-ring bg-surface px-2 text-xs font-medium text-foreground focus:outline-none"
-            />
-          ) : (
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "pages"}
-              onClick={() => setOpenMenu(openMenu === "pages" ? null : "pages")}
-              onDoubleClick={() => {
-                setOpenMenu(null);
-                setDraftName(activePage.name);
-                setEditingPageId(activePage.id);
-              }}
-              title="Switch diagram (double-click to rename)"
-              className="inline-flex h-7 max-w-[200px] items-center gap-1 rounded-md px-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
-            >
-              <span className="truncate">{activePage.name}</span>
-              <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-            </button>
-          )}
-
-          {openMenu === "pages" ? (
-            <div
-              role="menu"
-              aria-label="Diagram pages"
-              className="absolute left-0 top-9 w-60 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
-            >
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Pages ({pages.length})
-              </div>
-              <div className="af-scroll max-h-64 space-y-0.5 overflow-y-auto">
-                {pages.map((p) => {
-                  const isActive = p.id === activePageId;
-                  return (
-                    <div
-                      key={p.id}
-                      className={`group flex items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors ${
-                        isActive ? "bg-accent font-medium text-foreground" : "hover:bg-accent/60"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setActivePage(p.id);
-                          setOpenMenu(null);
-                        }}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                      >
-                        <Check
-                          className={`h-3 w-3 shrink-0 ${
-                            isActive ? "opacity-100 text-foreground" : "opacity-0"
-                          }`}
-                        />
-                        <span className="truncate">{p.name}</span>
-                      </button>
-                      <button
-                        type="button"
-                        title="Rename page"
-                        aria-label={`Rename ${p.name}`}
-                        onClick={() => {
-                          setOpenMenu(null);
-                          setActivePage(p.id);
-                          setDraftName(p.name);
-                          setEditingPageId(p.id);
-                        }}
-                        className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100"
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </button>
-                      {pages.length > 1 ? (
-                        <button
-                          type="button"
-                          title="Delete page"
-                          aria-label={`Delete ${p.name}`}
-                          onClick={() => deletePage(p.id)}
-                          className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-destructive group-hover:opacity-100"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="my-1 h-px bg-border" />
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
               <button
                 type="button"
-                role="menuitem"
-                onClick={() => {
-                  addPage();
-                  setOpenMenu(null);
+                aria-label="Switch vault"
+                title={
+                  activeVault?.path
+                    ? `${activeVault.path} — Switch or create vault`
+                    : "Switch or create vault"
+                }
+                className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              />
+            }
+          >
+            <AppIcon icon={FolderIcon} size={14} strokeWidth={1.65} />
+            <span className="max-w-24 truncate sm:max-w-36 md:max-w-44">
+              {activeVault?.name ?? "Vault"}
+            </span>
+            <AppIcon
+              icon={ChevronDownIcon}
+              size={12}
+              strokeWidth={1.75}
+              className="text-muted-foreground/70"
+            />
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="start" className="min-w-56">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Switch vault</DropdownMenuLabel>
+              {vaults.map((v) => {
+                const isActive = v.id === activeVault?.id;
+                return (
+                  <DropdownMenuItem
+                    key={v.id}
+                    onClick={() => void switchVault(v.id)}
+                  >
+                    <AppIcon
+                      icon={FolderIcon}
+                      size={14}
+                      strokeWidth={1.65}
+                      className="text-muted-foreground"
+                    />
+                    <span className="flex-1 truncate font-medium">{v.name}</span>
+                    {isActive ? (
+                      <AppIcon
+                        icon={CheckTickCircleIcon}
+                        size={14}
+                        strokeWidth={1.75}
+                        className="text-brand-purple"
+                      />
+                    ) : null}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => setVaultModalOpen("create")}>
+                <AppIcon
+                  icon={PlusIcon}
+                  size={14}
+                  strokeWidth={1.65}
+                  className="text-muted-foreground"
+                />
+                Create new vault
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setVaultModalOpen("open")}>
+                <AppIcon
+                  icon={FolderIcon}
+                  size={14}
+                  strokeWidth={1.65}
+                  className="text-muted-foreground"
+                />
+                Open existing folder…
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {activePage ? (
+          <>
+            <span
+              className="mx-0.5 hidden h-3.5 w-px shrink-0 bg-border md:block"
+              aria-hidden="true"
+            />
+            {editingTitle ? (
+              <input
+                autoFocus
+                type="text"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                onBlur={commitTitle}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitTitle();
+                  else if (e.key === "Escape") setEditingTitle(false);
                 }}
-                className={menuItemCls}
+                aria-label="Rename diagram file"
+                className="h-7 w-32 min-w-0 rounded-lg border border-brand-purple bg-background px-2 text-xs font-medium leading-none text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple/30 sm:w-44"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftName(activePage.name);
+                  setEditingTitle(true);
+                }}
+                title="Click to rename file"
+                className="hidden h-7 max-w-36 min-w-0 items-center rounded-lg px-2 text-xs font-medium text-foreground transition-colors hover:bg-accent md:inline-flex lg:max-w-48"
               >
-                <span className="inline-flex items-center gap-2 font-medium">
-                  <FilePlus2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  New diagram page
-                </span>
+                <span className="truncate">{activePage.name}</span>
               </button>
-            </div>
-          ) : null}
-        </div>
+            )}
+          </>
+        ) : null}
       </div>
 
-      {/* Center: Minimal command trigger */}
-      <button
-        type="button"
-        onClick={() => setCommandOpen(true)}
-        title="Command palette (Ctrl/Cmd+K)"
-        className="hidden h-7 w-full max-w-xs items-center justify-between gap-2 rounded-md border border-border bg-surface px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground md:inline-flex"
-      >
-        <span className="inline-flex items-center gap-2 truncate">
-          <Search className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">Search or run command…</span>
-        </span>
-        <kbd className="shrink-0 rounded border border-border bg-background px-1 py-px font-mono text-[10px]">
-          ⌘K
-        </kbd>
-      </button>
+      {/* Center: Calm matte search bar (always single-row, never wraps) */}
+      <div className="pointer-events-none absolute inset-x-0 flex items-center justify-center">
+        <button
+          type="button"
+          onClick={() => setCommandOpen(true)}
+          aria-label="Search vaults, files, and commands (Ctrl/Cmd+K)"
+          title="Search (⌘K)"
+          className="pointer-events-auto inline-flex h-7 w-40 items-center gap-2 rounded-lg border border-border/80 bg-surface px-2.5 text-xs text-muted-foreground shadow-xs transition-colors hover:border-border hover:bg-accent/70 hover:text-foreground sm:w-52 md:w-64 lg:w-72"
+        >
+          <AppIcon
+            icon={SearchIcon}
+            size={13}
+            strokeWidth={1.7}
+            className="text-muted-foreground"
+          />
+          <span className="flex-1 truncate text-left">Search…</span>
+          <kbd className="hidden h-4.5 items-center rounded border border-border/80 bg-card px-1.5 font-mono text-[11px] leading-none tabular-nums text-muted-foreground/85 sm:inline-flex">
+            ⌘K
+          </kbd>
+        </button>
+      </div>
 
-      {/* Right: Focused primary controls + overflow menu */}
-      <div className="flex shrink-0 items-center gap-1">
+      {/* Right: Minimalist monochrome Pikaicons toolbar + grouped overflow menu */}
+      <div className="relative z-10 flex shrink-0 items-center gap-0.5">
         {exportStatus ? (
-          <span className="mr-1 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-foreground">
+          <span
+            role="status"
+            className="mr-1 hidden rounded-md bg-brand-purple-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand-purple md:inline-flex"
+          >
             {exportStatus}
           </span>
         ) : null}
 
-        <button
-          type="button"
-          onClick={() => setCommandOpen(true)}
-          title="Command palette (Ctrl/Cmd+K)"
-          aria-label="Search commands"
-          className={`${ghostBtn} w-7 justify-center px-0 md:hidden`}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={undo}
+          disabled={pastCount === 0}
+          aria-label="Undo"
+          title="Undo (⌘Z)"
+          className="hidden rounded-lg text-muted-foreground hover:text-foreground lg:inline-flex"
         >
-          <Search className="h-3.5 w-3.5" />
-        </button>
+          <AppIcon icon={ArrowLeftIcon} size={15} strokeWidth={1.65} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={redo}
+          disabled={futureCount === 0}
+          aria-label="Redo"
+          title="Redo (⌘⇧Z)"
+          className="hidden rounded-lg text-muted-foreground hover:text-foreground lg:inline-flex"
+        >
+          <AppIcon icon={ArrowRightIcon} size={15} strokeWidth={1.65} />
+        </Button>
 
-        <button
-          type="button"
+        <span
+          className="mx-1 hidden h-3.5 w-px bg-border lg:block"
+          aria-hidden="true"
+        />
+
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setLeftOpen(!leftOpen)}
+          aria-pressed={leftOpen}
+          aria-label="Toggle elements palette"
+          title="Elements & templates"
+          className="rounded-lg text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+        >
+          <AppIcon icon={LayerThreeIcon} size={15} strokeWidth={1.65} />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => {
+            setSelection(null, null);
+            setRightOpen(!rightOpen);
+          }}
+          aria-pressed={rightOpen}
+          aria-label="Toggle inspector and diagnostics"
+          title={issueCount > 0 ? `Inspector (${issueCount} diagnostics)` : "Inspector"}
+          className="relative rounded-lg text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+        >
+          <AppIcon icon={FilterHorizontalIcon} size={15} strokeWidth={1.65} />
+          {issueCount > 0 ? (
+            <span
+              aria-hidden="true"
+              className="absolute top-1 right-1 size-1.5 rounded-full bg-warning ring-2 ring-background"
+            />
+          ) : null}
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={() => setCodeDrawerOpen(!codeDrawerOpen)}
           aria-pressed={codeDrawerOpen}
-          title="Toggle live Code & Mermaid view"
-          className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
-            codeDrawerOpen
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground"
-          }`}
+          aria-label="Toggle code panel"
+          title="Code & Mermaid"
+          disabled={!activePage}
+          className="rounded-lg text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
         >
-          <Code2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Code</span>
-        </button>
+          <AppIcon icon={CodeIcon} size={15} strokeWidth={1.65} />
+        </Button>
 
-        {/* Export dropdown */}
-        <div className="relative">
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "export"}
-            onClick={() => setOpenMenu(openMenu === "export" ? null : "export")}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Export</span>
-          </button>
+        <ModeToggle
+          variant="ghost"
+          size="icon-sm"
+          iconSize={15}
+          strokeWidth={1.65}
+          className="rounded-lg text-muted-foreground hover:text-foreground"
+        />
 
-          {openMenu === "export" ? (
-            <div
-              role="menu"
-              aria-label="Export options"
-              className="absolute right-0 top-9 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => void handleExportImage("png")}
-                className={menuItemCls}
-              >
-                <span>PNG Image (2×)</span>
-                <span className="font-mono text-[10px] text-muted-foreground">.png</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => void handleExportImage("svg")}
-                className={menuItemCls}
-              >
-                <span>Vector SVG</span>
-                <span className="font-mono text-[10px] text-muted-foreground">.svg</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleExportMermaid}
-                className={menuItemCls}
-              >
-                <span>Mermaid</span>
-                <span className="font-mono text-[10px] text-muted-foreground">.mmd</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleExportJson}
-                className={menuItemCls}
-              >
-                <span>Workspace JSON</span>
-                <span className="font-mono text-[10px] text-muted-foreground">.json</span>
-              </button>
-            </div>
-          ) : null}
-        </div>
-
-        {/* Overflow tools menu */}
-        <div className="relative">
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "more"}
-            aria-label="More actions"
-            title="More actions"
-            onClick={() => setOpenMenu(openMenu === "more" ? null : "more")}
-            className={`${ghostBtn} relative w-7 justify-center px-0 ${
-              openMenu === "more" ? "bg-accent text-foreground" : ""
-            }`}
-          >
-            <MoreHorizontal className="h-4 w-4" />
-            {issueCount > 0 ? (
-              <span
-                aria-label={`${issueCount} diagnostic issues`}
-                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-amber-500"
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                ref={menuTriggerRef}
+                variant="ghost"
+                size="icon-sm"
+                aria-label="More workspace options"
+                title="More options"
+                className="rounded-lg text-muted-foreground hover:text-foreground"
               />
-            ) : null}
-          </button>
+            }
+          >
+            <AppIcon icon={ThreeDotsMenuHorizontalIcon} size={15} strokeWidth={1.75} />
+          </DropdownMenuTrigger>
 
-          {openMenu === "more" ? (
-            <div
-              role="menu"
-              aria-label="More actions"
-              className="absolute right-0 top-9 w-56 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                disabled={pastCount === 0}
-                onClick={() => {
-                  undo();
-                  setOpenMenu(null);
-                }}
-                className={menuItemCls}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Undo2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  Undo
-                </span>
-                <kbd className="font-mono text-[10px] text-muted-foreground">⌘Z</kbd>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={futureCount === 0}
-                onClick={() => {
-                  redo();
-                  setOpenMenu(null);
-                }}
-                className={menuItemCls}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Redo2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  Redo
-                </span>
-                <kbd className="font-mono text-[10px] text-muted-foreground">⌘⇧Z</kbd>
-              </button>
-
-              <div className="my-1 h-px bg-border" />
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  applyAutoLayout("TB");
-                  setOpenMenu(null);
-                }}
-                className={menuItemCls}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Network className="h-3.5 w-3.5 text-muted-foreground" />
-                  Auto-layout (Top → Bottom)
-                </span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  applyAutoLayout("LR");
-                  setOpenMenu(null);
-                }}
-                className={menuItemCls}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" />
-                  Auto-layout (Left → Right)
-                </span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  toggleSnapToGrid();
-                  setOpenMenu(null);
-                }}
-                className={menuItemCls}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Magnet className="h-3.5 w-3.5 text-muted-foreground" />
-                  Snap to grid
-                </span>
-                {snapToGrid ? <Check className="h-3.5 w-3.5 text-foreground" /> : null}
-              </button>
-
-              <div className="my-1 h-px bg-border" />
-
-              <button
-                type="button"
-                role="menuitem"
+          <DropdownMenuContent align="end" className="min-w-56">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Workspace panels</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setVaultExplorerOpen(!vaultExplorerOpen)}>
+                <AppIcon icon={SidebarMenuIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Vault explorer</span>
+                {vaultExplorerOpen ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLeftOpen(!leftOpen)}>
+                <AppIcon icon={LayerThreeIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Elements &amp; templates</span>
+                {leftOpen ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => {
                   setSelection(null, null);
-                  setRightOpen(true);
-                  setOpenMenu(null);
+                  setRightOpen(!rightOpen);
                 }}
-                className={menuItemCls}
               >
-                <span className="inline-flex items-center gap-2">
-                  <AlertTriangle
-                    className={`h-3.5 w-3.5 ${
-                      issueCount > 0 ? "text-amber-500" : "text-muted-foreground"
-                    }`}
-                  />
-                  Diagnostics
-                </span>
+                <AppIcon icon={FilterHorizontalIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Inspector &amp; diagnostics</span>
                 {issueCount > 0 ? (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-px font-mono text-[10px] font-semibold text-amber-500">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-warning">
+                    <AppIcon icon={AlertTriangleIcon} size={11} />
                     {issueCount}
                   </span>
-                ) : (
-                  <span className="text-[10px] text-muted-foreground">Clean</span>
-                )}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
+                ) : rightOpen ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Vault</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => createFile(undefined, null)}>
+                <AppIcon icon={PlusIcon} size={14} className="text-muted-foreground" />
+                New file in root
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => {
-                  setImportOpen(true);
-                  setOpenMenu(null);
+                  createFolder("New Folder", null);
+                  setVaultExplorerOpen(true);
                 }}
-                className={menuItemCls}
               >
-                <span className="inline-flex items-center gap-2">
-                  <Upload className="h-3.5 w-3.5 text-muted-foreground" />
-                  Import JSON…
-                </span>
-              </button>
-            </div>
-          ) : null}
-        </div>
+                <AppIcon icon={FolderIcon} size={14} className="text-muted-foreground" />
+                New folder
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setVaultModalOpen("create")}>
+                <AppIcon icon={LayerThreeIcon} size={14} className="text-muted-foreground" />
+                Create new vault…
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setVaultModalOpen("open")}>
+                <AppIcon icon={FolderIcon} size={14} className="text-muted-foreground" />
+                Open existing folder…
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
 
-        <ModeToggle variant="ghost" />
+            <DropdownMenuSeparator />
 
-        <button
-          type="button"
-          onClick={() => setRightOpen(!rightOpen)}
-          title={rightOpen ? "Hide inspector" : "Show inspector"}
-          aria-label={rightOpen ? "Hide inspector" : "Show inspector"}
-          aria-pressed={rightOpen}
-          className={`${ghostBtn} w-7 justify-center px-0 ${
-            rightOpen ? "text-foreground" : ""
-          }`}
-        >
-          <PanelRight className="h-3.5 w-3.5" />
-        </button>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Canvas</DropdownMenuLabel>
+              <DropdownMenuItem
+                disabled={!activePage}
+                onClick={() => applyAutoLayout("TB")}
+              >
+                <AppIcon icon={LayoutGridStackDownIcon} size={14} className="text-muted-foreground" />
+                Auto-layout (top → bottom)
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!activePage}
+                onClick={() => applyAutoLayout("LR")}
+              >
+                <AppIcon icon={LayoutGridStackLeftIcon} size={14} className="text-muted-foreground" />
+                Auto-layout (left → right)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={toggleSnapToGrid}>
+                <AppIcon icon={PinIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Snap to grid</span>
+                {snapToGrid ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={toggleMinimap}>
+                <AppIcon icon={MapIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Show minimap</span>
+                {showMinimap ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setThemeSmooth("light")}>
+                <AppIcon icon={SunIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Light</span>
+                {theme === "light" ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setThemeSmooth("dark")}>
+                <AppIcon icon={MoonIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Dark</span>
+                {theme === "dark" ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setThemeSmooth("system")}>
+                <AppIcon icon={LaptopIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">System</span>
+                {theme === "system" ? (
+                  <AppIcon icon={CheckTickCircleIcon} size={14} className="text-brand-purple" />
+                ) : null}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Import &amp; export</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setImportOpen(true)}>
+                <AppIcon icon={UploadBarUpIcon} size={14} className="text-muted-foreground" />
+                Import workspace JSON
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!activePage}
+                onClick={() => void handleExportImage("png")}
+              >
+                <AppIcon icon={DownloadBarDownIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Export PNG (2×)</span>
+                <DropdownMenuShortcut>.png</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!activePage}
+                onClick={() => void handleExportImage("svg")}
+              >
+                <AppIcon icon={DownloadBarDownIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Export SVG</span>
+                <DropdownMenuShortcut>.svg</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!activePage}
+                onClick={handleExportMermaid}
+              >
+                <AppIcon icon={DownloadBarDownIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Export Mermaid</span>
+                <DropdownMenuShortcut>.mmd</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportJson}>
+                <AppIcon icon={DownloadBarDownIcon} size={14} className="text-muted-foreground" />
+                <span className="flex-1">Export workspace JSON</span>
+                <DropdownMenuShortcut>.json</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

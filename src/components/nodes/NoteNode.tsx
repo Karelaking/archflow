@@ -1,7 +1,8 @@
 "use client";
 
 import type { NodeProps } from "@xyflow/react";
-import { StickyNote } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import { FileIcon } from "@pikaicons/core-free";
 import { NodeHandles } from "@/src/components/nodes/NodeHandles";
 import { ACCENT_META, type LldNode } from "@/src/types/lld";
 
@@ -12,9 +13,7 @@ export function NoteNode({ data, selected }: NodeProps<LldNode>) {
     <div
       className="group relative min-w-[205px] max-w-[270px] text-foreground transition-shadow"
       style={{
-        filter: selected
-          ? "drop-shadow(0 8px 18px rgba(0,0,0,0.24))"
-          : "drop-shadow(0 4px 10px rgba(0,0,0,0.14))",
+        boxShadow: selected ? "0 0 0 2px var(--brand-purple-soft)" : undefined,
       }}
     >
       <NodeHandles />
@@ -38,7 +37,7 @@ export function NoteNode({ data, selected }: NodeProps<LldNode>) {
         </svg>
 
         <div className="mb-1.5 flex items-center gap-1.5">
-          <StickyNote className="h-3.5 w-3.5 shrink-0" style={{ color: accent.hex }} />
+          <PikaIcon icon={FileIcon} className="h-3.5 w-3.5 shrink-0" style={{ color: accent.hex }} />
           <span className="truncate text-[11.5px] font-bold" style={{ color: accent.hex }}>
             {data.name || "Note"}
           </span>

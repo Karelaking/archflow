@@ -8,8 +8,23 @@ import {
 } from "@xyflow/react";
 import { create } from "zustand";
 import { autoLayoutDiagram, type LayoutDirection } from "@/src/lib/layout";
-import { createDefaultNode, makeId, normalizeNodeType } from "@/src/lib/nodeFactory";
+import { createDefaultNode, makeId } from "@/src/lib/nodeFactory";
 import { LLD_TEMPLATES } from "@/src/lib/templates";
+import {
+  createVault,
+  fileNameForDiagram,
+  joinPosixPath,
+  loadVaultContents,
+  loadVaultRegistry,
+  openExistingVault,
+  persistVaultFileDelete,
+  persistVaultFileMove,
+  persistVaultFileWrite,
+  persistVaultFolderCreate,
+  persistVaultFolderDelete,
+  persistVaultFolderRename,
+  saveVaultRegistry,
+} from "@/src/lib/vaultStorage";
 import type {
   ArchFlowDocument,
   DiagramPage,
@@ -22,31 +37,59 @@ import type {
   UmlEdgeData,
   UmlRelationType,
 } from "@/src/types/lld";
+import type { VaultEntry, VaultFile, VaultFolder } from "@/src/types/vault";
 
-const STORAGE_KEY = "archflow:workspace:v1";
 const MAX_HISTORY = 50;
 
 function clonePages(pages: DiagramPage[]): DiagramPage[] {
   return JSON.parse(JSON.stringify(pages)) as DiagramPage[];
 }
 
-function createInitialPages(): DiagramPage[] {
-  const parking = LLD_TEMPLATES[0];
-  const er = LLD_TEMPLATES[2];
-  return [
-    {
-      id: "page_parking",
-      name: "Parking Lot LLD",
-      nodes: JSON.parse(JSON.stringify(parking.nodes)) as LldNode[],
-      edges: JSON.parse(JSON.stringify(parking.edges)) as LldEdge[],
-    },
-    {
-      id: "page_er",
-      name: "E-Commerce Schema",
-      nodes: JSON.parse(JSON.stringify(er.nodes)) as LldNode[],
-      edges: JSON.parse(JSON.stringify(er.edges)) as LldEdge[],
-    },
-  ];
+function fileFromPage(
+  page: DiagramPage,
+  existing: VaultFile | undefined,
+  folders: VaultFolder[]
+): VaultFile {
+  const folderId = existing?.folderId ?? null;
+  const folder = folderId ? folders.find((f) => f.id === folderId) : undefined;
+  const path =
+    existing?.path ?? joinPosixPath(folder?.path, fileNameForDiagram(page.name));
+  return {
+    id: page.id,
+    name: page.name,
+    folderId,
+    path,
+    updatedAt: new Date().toISOString(),
+    nodes: page.nodes,
+    edges: page.edges,
+  };
+}
+
+function pageFromFile(file: VaultFile): DiagramPage {
+  return {
+    id: file.id,
+    name: file.name,
+    nodes: file.nodes,
+    edges: file.edges,
+  };
+}
+
+function collectDescendantFolderIds(
+  rootFolderId: string,
+  folders: VaultFolder[]
+): Set<string> {
+  const ids = new Set<string>([rootFolderId]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const folder of folders) {
+      if (folder.parentId && ids.has(folder.parentId) && !ids.has(folder.id)) {
+        ids.add(folder.id);
+        changed = true;
+      }
+    }
+  }
+  return ids;
 }
 
 interface Snapshot {
@@ -54,8 +97,17 @@ interface Snapshot {
   activePageId: string;
 }
 
+export type VaultModalMode = "create" | "open" | null;
+
 interface DiagramStore {
   hydrated: boolean;
+  vaults: VaultEntry[];
+  activeVaultId: string | null;
+  folders: VaultFolder[];
+  files: VaultFile[];
+  vaultModalOpen: VaultModalMode;
+  vaultExplorerOpen: boolean;
+
   pages: DiagramPage[];
   activePageId: string;
   selectedNodeId: string | null;
@@ -64,7 +116,7 @@ interface DiagramStore {
   past: Snapshot[];
   future: Snapshot[];
 
-  // UI preferences
+  // UI preferences (Threadboard: no surprise panels auto-opening)
   snapToGrid: boolean;
   gridVariant: GridVariant;
   showMinimap: boolean;
@@ -81,9 +133,26 @@ interface DiagramStore {
   hydrate: () => void;
   persist: () => void;
 
-  // Page management
+  // Vault management
+  createVaultAndActivate: (params: {
+    name: string;
+    parentPath: string;
+    includeStarters: boolean;
+  }) => Promise<void>;
+  openVaultAndActivate: (path: string) => Promise<void>;
+  switchVault: (vaultId: string) => Promise<void>;
+  removeVaultFromList: (vaultId: string) => Promise<void>;
+  createFolder: (name: string, parentId?: string | null) => VaultFolder | null;
+  renameFolder: (folderId: string, name: string) => void;
+  deleteFolder: (folderId: string) => void;
+  createFile: (name?: string, folderId?: string | null) => DiagramPage;
+  moveFileToFolder: (fileId: string, targetFolderId: string | null) => void;
+  setVaultExplorerOpen: (open: boolean) => void;
+  setVaultModalOpen: (mode: VaultModalMode) => void;
+
+  // Page management (mapped to active vault files)
   setActivePage: (pageId: string) => void;
-  addPage: (name?: string) => void;
+  addPage: (name?: string, folderId?: string | null) => void;
   renamePage: (pageId: string, name: string) => void;
   deletePage: (pageId: string) => void;
 
@@ -127,8 +196,6 @@ interface DiagramStore {
   requestFocusNode: (nodeId: string) => void;
 }
 
-const defaultPages = createInitialPages();
-
 function updateActivePage(
   pages: DiagramPage[],
   activePageId: string,
@@ -137,10 +204,64 @@ function updateActivePage(
   return pages.map((p) => (p.id === activePageId ? updater(p) : p));
 }
 
+function syncFilesWithPages(
+  pages: DiagramPage[],
+  prevFiles: VaultFile[],
+  folders: VaultFolder[]
+): VaultFile[] {
+  const prevById = new Map(prevFiles.map((f) => [f.id, f]));
+  return pages.map((p) => fileFromPage(p, prevById.get(p.id), folders));
+}
+
+function uniqueFilePath(
+  name: string,
+  folderPath: string | undefined,
+  existingFiles: VaultFile[],
+  ignoreId?: string
+): string {
+  const baseFile = fileNameForDiagram(name);
+  let candidate = joinPosixPath(folderPath, baseFile);
+  let counter = 2;
+  const taken = new Set(
+    existingFiles.filter((f) => f.id !== ignoreId).map((f) => f.path.toLowerCase())
+  );
+  while (taken.has(candidate.toLowerCase())) {
+    const stem = baseFile.replace(/\.archflow\.json$/i, "");
+    candidate = joinPosixPath(folderPath, `${stem}-${counter}.archflow.json`);
+    counter += 1;
+  }
+  return candidate;
+}
+
+function uniqueFolderName(
+  desired: string,
+  parentId: string | null,
+  folders: VaultFolder[],
+  ignoreId?: string
+): string {
+  const base = desired.trim().replace(/[\\/]+/g, "-") || "New Folder";
+  const taken = new Set(
+    folders
+      .filter((f) => f.parentId === parentId && f.id !== ignoreId)
+      .map((f) => f.name.toLowerCase())
+  );
+  if (!taken.has(base.toLowerCase())) return base;
+  let counter = 2;
+  while (taken.has(`${base} ${counter}`.toLowerCase())) counter += 1;
+  return `${base} ${counter}`;
+}
+
 export const useDiagramStore = create<DiagramStore>((set, get) => ({
   hydrated: false,
-  pages: defaultPages,
-  activePageId: defaultPages[0].id,
+  vaults: [],
+  activeVaultId: null,
+  folders: [],
+  files: [],
+  vaultModalOpen: null,
+  vaultExplorerOpen: false,
+
+  pages: [],
+  activePageId: "",
   selectedNodeId: null,
   selectedEdgeId: null,
   clipboard: null,
@@ -149,7 +270,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
 
   snapToGrid: true,
   gridVariant: "dots",
-  showMinimap: true,
+  showMinimap: false,
   defaultRelation: "association",
   defaultRouteStyle: "smoothstep",
   leftOpen: false,
@@ -161,52 +282,322 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
 
   hydrate: () => {
     if (get().hydrated || typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<ArchFlowDocument>;
-        if (Array.isArray(parsed.pages) && parsed.pages.length > 0) {
-          const validActive =
-            typeof parsed.activePageId === "string" &&
-            parsed.pages.some((p) => p.id === parsed.activePageId)
-              ? parsed.activePageId
-              : parsed.pages[0].id;
+    void (async () => {
+      try {
+        const registry = await loadVaultRegistry();
+        if (registry.vaults.length === 0) {
           set({
-            pages: parsed.pages.map((p) => ({
-              ...p,
-              nodes: p.nodes.map(normalizeNodeType),
-            })),
-            activePageId: validActive,
+            vaults: [],
+            activeVaultId: null,
+            folders: [],
+            files: [],
+            pages: [],
+            activePageId: "",
             hydrated: true,
           });
           return;
         }
+        const activeVault =
+          registry.vaults.find((v) => v.id === registry.activeVaultId) ??
+          registry.vaults[0];
+        const contents = await loadVaultContents(activeVault);
+        const pages = contents.files.map(pageFromFile);
+        set({
+          vaults: registry.vaults,
+          activeVaultId: activeVault.id,
+          folders: contents.folders,
+          files: contents.files,
+          pages,
+          activePageId: pages[0]?.id ?? "",
+          hydrated: true,
+        });
+      } catch {
+        set({ hydrated: true });
       }
-    } catch {
-      // Ignore malformed storage data and fall back to defaults
-    }
-    set({ hydrated: true });
+    })();
   },
 
   persist: () => {
     if (typeof window === "undefined") return;
-    try {
-      const { pages, activePageId } = get();
-      const payload: ArchFlowDocument = {
-        schemaVersion: 1,
-        app: "ArchFlow",
-        updatedAt: new Date().toISOString(),
-        activePageId,
-        pages,
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Storage quota exceeded or blocked
+    const { vaults, activeVaultId, pages, files, folders, activePageId } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    if (!vault) return;
+
+    const syncedFiles = syncFilesWithPages(pages, files, folders);
+    set({ files: syncedFiles });
+
+    const activeFile = syncedFiles.find((f) => f.id === activePageId);
+    if (activeFile) {
+      void persistVaultFileWrite(vault, activeFile, folders, syncedFiles).catch(() => {});
     }
   },
 
+  createVaultAndActivate: async ({ name, parentPath, includeStarters }) => {
+    const snapshot = await createVault({ name, parentPath, includeStarters });
+    const nextVaults = [
+      ...get().vaults.filter((v) => v.id !== snapshot.vault.id),
+      snapshot.vault,
+    ];
+    await saveVaultRegistry({
+      schemaVersion: 1,
+      vaults: nextVaults,
+      activeVaultId: snapshot.vault.id,
+    });
+    const pages = snapshot.files.map(pageFromFile);
+    set({
+      vaults: nextVaults,
+      activeVaultId: snapshot.vault.id,
+      folders: snapshot.folders,
+      files: snapshot.files,
+      pages,
+      activePageId: pages[0]?.id ?? "",
+      selectedNodeId: null,
+      selectedEdgeId: null,
+      past: [],
+      future: [],
+      vaultModalOpen: null,
+      vaultExplorerOpen: true,
+    });
+  },
+
+  openVaultAndActivate: async (path) => {
+    const snapshot = await openExistingVault(path);
+    const existing = get().vaults.find(
+      (v) => v.path === snapshot.vault.path || v.id === snapshot.vault.id
+    );
+    const vaultEntry = existing ?? snapshot.vault;
+    const nextVaults = existing
+      ? get().vaults
+      : [...get().vaults, snapshot.vault];
+    await saveVaultRegistry({
+      schemaVersion: 1,
+      vaults: nextVaults,
+      activeVaultId: vaultEntry.id,
+    });
+    const pages = snapshot.files.map(pageFromFile);
+    set({
+      vaults: nextVaults,
+      activeVaultId: vaultEntry.id,
+      folders: snapshot.folders,
+      files: snapshot.files,
+      pages,
+      activePageId: pages[0]?.id ?? "",
+      selectedNodeId: null,
+      selectedEdgeId: null,
+      past: [],
+      future: [],
+      vaultModalOpen: null,
+      vaultExplorerOpen: true,
+    });
+  },
+
+  switchVault: async (vaultId) => {
+    const vault = get().vaults.find((v) => v.id === vaultId);
+    if (!vault) return;
+    await saveVaultRegistry({
+      schemaVersion: 1,
+      vaults: get().vaults,
+      activeVaultId: vaultId,
+    });
+    const contents = await loadVaultContents(vault);
+    const pages = contents.files.map(pageFromFile);
+    set({
+      activeVaultId: vaultId,
+      folders: contents.folders,
+      files: contents.files,
+      pages,
+      activePageId: pages[0]?.id ?? "",
+      selectedNodeId: null,
+      selectedEdgeId: null,
+      past: [],
+      future: [],
+    });
+  },
+
+  removeVaultFromList: async (vaultId) => {
+    const remaining = get().vaults.filter((v) => v.id !== vaultId);
+    const nextActive = remaining[0] ?? null;
+    await saveVaultRegistry({
+      schemaVersion: 1,
+      vaults: remaining,
+      activeVaultId: nextActive?.id ?? null,
+    });
+    if (!nextActive) {
+      set({
+        vaults: [],
+        activeVaultId: null,
+        folders: [],
+        files: [],
+        pages: [],
+        activePageId: "",
+        selectedNodeId: null,
+        selectedEdgeId: null,
+        vaultExplorerOpen: false,
+      });
+      return;
+    }
+    const contents = await loadVaultContents(nextActive);
+    const pages = contents.files.map(pageFromFile);
+    set({
+      vaults: remaining,
+      activeVaultId: nextActive.id,
+      folders: contents.folders,
+      files: contents.files,
+      pages,
+      activePageId: pages[0]?.id ?? "",
+      selectedNodeId: null,
+      selectedEdgeId: null,
+      past: [],
+      future: [],
+    });
+  },
+
+  createFolder: (rawName, parentId = null) => {
+    const { vaults, activeVaultId, folders, files } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    if (!vault) return null;
+
+    const parent = parentId ? folders.find((f) => f.id === parentId) : undefined;
+    const name = uniqueFolderName(rawName, parentId, folders);
+    const folder: VaultFolder = {
+      id: makeId("folder"),
+      name,
+      parentId: parent?.id ?? null,
+      path: joinPosixPath(parent?.path, name),
+      createdAt: new Date().toISOString(),
+    };
+    const nextFolders = [...folders, folder];
+    set({ folders: nextFolders });
+    void persistVaultFolderCreate(vault, folder, nextFolders, files).catch(() => {});
+    return folder;
+  },
+
+  renameFolder: (folderId, rawName) => {
+    const { vaults, activeVaultId, folders, files } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    const target = folders.find((f) => f.id === folderId);
+    if (!vault || !target) return;
+
+    const nextName = uniqueFolderName(rawName, target.parentId, folders, folderId);
+    if (nextName === target.name) return;
+
+    const parent = target.parentId
+      ? folders.find((f) => f.id === target.parentId)
+      : undefined;
+    const oldPath = target.path;
+    const newPath = joinPosixPath(parent?.path, nextName);
+
+    const replacePrefix = (p: string) =>
+      p === oldPath ? newPath : p.startsWith(`${oldPath}/`) ? `${newPath}${p.slice(oldPath.length)}` : p;
+
+    const nextFolders = folders.map((f) =>
+      f.id === folderId
+        ? { ...f, name: nextName, path: newPath }
+        : { ...f, path: replacePrefix(f.path) }
+    );
+    const nextFiles = files.map((file) => ({
+      ...file,
+      path: replacePrefix(file.path),
+    }));
+
+    set({ folders: nextFolders, files: nextFiles });
+    void persistVaultFolderRename(vault, oldPath, nextName, nextFolders, nextFiles).catch(
+      () => {}
+    );
+  },
+
+  deleteFolder: (folderId) => {
+    const { vaults, activeVaultId, folders, files, pages, activePageId } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    const target = folders.find((f) => f.id === folderId);
+    if (!vault || !target) return;
+
+    const removedIds = collectDescendantFolderIds(folderId, folders);
+    const nextFolders = folders.filter((f) => !removedIds.has(f.id));
+    const nextFiles = files.filter((f) => !f.folderId || !removedIds.has(f.folderId));
+    const nextFileIds = new Set(nextFiles.map((f) => f.id));
+    const nextPages = pages.filter((p) => nextFileIds.has(p.id));
+    const nextActive = nextFileIds.has(activePageId)
+      ? activePageId
+      : (nextPages[0]?.id ?? "");
+
+    set({
+      folders: nextFolders,
+      files: nextFiles,
+      pages: nextPages,
+      activePageId: nextActive,
+      selectedNodeId: null,
+      selectedEdgeId: null,
+    });
+    void persistVaultFolderDelete(vault, target.path, nextFolders, nextFiles).catch(() => {});
+  },
+
+  createFile: (rawName, folderId = null) => {
+    const { vaults, activeVaultId, folders, files, pages } = get();
+    const id = makeId("file");
+    const name = rawName?.trim() || `Diagram ${pages.length + 1}`;
+    const folder = folderId ? folders.find((f) => f.id === folderId) : undefined;
+    const path = uniqueFilePath(name, folder?.path, files);
+    const now = new Date().toISOString();
+
+    const newFile: VaultFile = {
+      id,
+      name,
+      folderId: folder?.id ?? null,
+      path,
+      updatedAt: now,
+      nodes: [],
+      edges: [],
+    };
+    const newPage = pageFromFile(newFile);
+    const nextFiles = [...files, newFile];
+    const nextPages = [...pages, newPage];
+
+    set({
+      files: nextFiles,
+      pages: nextPages,
+      activePageId: id,
+      selectedNodeId: null,
+      selectedEdgeId: null,
+    });
+
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    if (vault) {
+      void persistVaultFileWrite(vault, newFile, folders, nextFiles).catch(() => {});
+    }
+    return newPage;
+  },
+
+  moveFileToFolder: (fileId, targetFolderId) => {
+    const { vaults, activeVaultId, folders, files } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    const target = files.find((f) => f.id === fileId);
+    if (!vault || !target || target.folderId === targetFolderId) return;
+
+    const folder = targetFolderId
+      ? folders.find((f) => f.id === targetFolderId)
+      : undefined;
+    const oldPath = target.path;
+    const newPath = uniqueFilePath(target.name, folder?.path, files, fileId);
+    const updated: VaultFile = {
+      ...target,
+      folderId: folder?.id ?? null,
+      path: newPath,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextFiles = files.map((f) => (f.id === fileId ? updated : f));
+    set({ files: nextFiles });
+    void persistVaultFileMove(vault, oldPath, newPath, updated, folders, nextFiles).catch(
+      () => {}
+    );
+  },
+
+  setVaultExplorerOpen: (vaultExplorerOpen) => set({ vaultExplorerOpen }),
+  setVaultModalOpen: (vaultModalOpen) => set({ vaultModalOpen }),
+
   pushHistory: () => {
     const { pages, activePageId, past } = get();
+    if (!activePageId) return;
     const snapshot: Snapshot = { pages: clonePages(pages), activePageId };
     const nextPast = [...past, snapshot];
     if (nextPast.length > MAX_HISTORY) nextPast.shift();
@@ -245,54 +636,67 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
 
   setActivePage: (pageId) => {
     set({ activePageId: pageId, selectedNodeId: null, selectedEdgeId: null });
-    get().persist();
   },
 
-  addPage: (name) => {
+  addPage: (name, folderId = null) => {
     get().pushHistory();
-    const id = makeId("page");
-    const count = get().pages.length + 1;
-    const newPage: DiagramPage = {
-      id,
-      name: name?.trim() || `Diagram ${count}`,
-      nodes: [],
-      edges: [],
-    };
-    set((s) => ({
-      pages: [...s.pages, newPage],
-      activePageId: id,
-      selectedNodeId: null,
-      selectedEdgeId: null,
-    }));
-    get().persist();
+    get().createFile(name, folderId);
   },
 
   renamePage: (pageId, name) => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    get().pushHistory();
-    set((s) => ({
-      pages: s.pages.map((p) => (p.id === pageId ? { ...p, name: trimmed } : p)),
-    }));
-    get().persist();
+    const { vaults, activeVaultId, folders, files, pages } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    const existing = files.find((f) => f.id === pageId);
+    if (!existing) return;
+
+    const folder = existing.folderId
+      ? folders.find((f) => f.id === existing.folderId)
+      : undefined;
+    const oldPath = existing.path;
+    const newPath = uniqueFilePath(trimmed, folder?.path, files, pageId);
+    const updated: VaultFile = {
+      ...existing,
+      name: trimmed,
+      path: newPath,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextFiles = files.map((f) => (f.id === pageId ? updated : f));
+    const nextPages = pages.map((p) => (p.id === pageId ? { ...p, name: trimmed } : p));
+
+    set({ files: nextFiles, pages: nextPages });
+    if (vault) {
+      void persistVaultFileMove(vault, oldPath, newPath, updated, folders, nextFiles).catch(
+        () => {}
+      );
+    }
   },
 
   deletePage: (pageId) => {
-    const { pages, activePageId } = get();
-    if (pages.length <= 1) return;
-    get().pushHistory();
-    const remaining = pages.filter((p) => p.id !== pageId);
-    const nextActive = activePageId === pageId ? remaining[0].id : activePageId;
+    const { vaults, activeVaultId, folders, files, pages, activePageId } = get();
+    const target = files.find((f) => f.id === pageId);
+    const nextPages = pages.filter((p) => p.id !== pageId);
+    const nextFiles = files.filter((f) => f.id !== pageId);
+    const nextActive =
+      activePageId === pageId ? (nextPages[0]?.id ?? "") : activePageId;
+
     set({
-      pages: remaining,
+      pages: nextPages,
+      files: nextFiles,
       activePageId: nextActive,
       selectedNodeId: null,
       selectedEdgeId: null,
     });
-    get().persist();
+
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    if (vault && target) {
+      void persistVaultFileDelete(vault, target.path, folders, nextFiles).catch(() => {});
+    }
   },
 
   onNodesChange: (changes) => {
+    if (!get().activePageId) return;
     const removes = changes.getByType("remove");
     if (removes.length > 0) get().pushHistory();
 
@@ -312,6 +716,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   onEdgesChange: (changes) => {
+    if (!get().activePageId) return;
     const removes = changes.getByType("remove");
     if (removes.length > 0) get().pushHistory();
     set((s) => ({
@@ -326,7 +731,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   onConnect: (connection) => {
-    if (!connection.source || !connection.target) return;
+    if (!connection.source || !connection.target || !get().activePageId) return;
     get().pushHistory();
     const { defaultRelation, defaultRouteStyle } = get();
     const newEdge: LldEdge = {
@@ -360,6 +765,9 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   addNode: (kind, position) => {
+    if (!get().activePageId) {
+      get().createFile("Untitled Diagram", null);
+    }
     get().pushHistory();
     const node = createDefaultNode(kind, position);
     set((s) => ({
@@ -375,6 +783,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   updateNodeData: (nodeId, patch) => {
+    if (!get().activePageId) return;
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({
         ...page,
@@ -387,6 +796,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   updateEdgeData: (edgeId, patch) => {
+    if (!get().activePageId) return;
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({
         ...page,
@@ -409,6 +819,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   reverseEdge: (edgeId) => {
+    if (!get().activePageId) return;
     get().pushHistory();
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({
@@ -437,6 +848,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   toggleNodeLock: (nodeId) => {
+    if (!get().activePageId) return;
     get().pushHistory();
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({
@@ -457,7 +869,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
 
   duplicateSelectedNode: () => {
     const { pages, activePageId, selectedNodeId } = get();
-    if (!selectedNodeId) return;
+    if (!selectedNodeId || !activePageId) return;
     const page = pages.find((p) => p.id === activePageId);
     const node = page?.nodes.find((n) => n.id === selectedNodeId);
     if (!node) return;
@@ -485,7 +897,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
 
   copySelectedNode: () => {
     const { pages, activePageId, selectedNodeId } = get();
-    if (!selectedNodeId) return;
+    if (!selectedNodeId || !activePageId) return;
     const page = pages.find((p) => p.id === activePageId);
     const node = page?.nodes.find((n) => n.id === selectedNodeId);
     if (!node) return;
@@ -493,8 +905,8 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   pasteClipboardNode: () => {
-    const { clipboard } = get();
-    if (!clipboard) return;
+    const { clipboard, activePageId } = get();
+    if (!clipboard || !activePageId) return;
     get().pushHistory();
     const copy: LldNode = {
       ...(JSON.parse(JSON.stringify(clipboard)) as LldNode),
@@ -515,8 +927,8 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   deleteSelected: () => {
-    const { selectedNodeId, selectedEdgeId } = get();
-    if (!selectedNodeId && !selectedEdgeId) return;
+    const { selectedNodeId, selectedEdgeId, activePageId } = get();
+    if ((!selectedNodeId && !selectedEdgeId) || !activePageId) return;
     get().pushHistory();
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({
@@ -537,6 +949,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   applyAutoLayout: (direction) => {
+    if (!get().activePageId) return;
     get().pushHistory();
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({
@@ -550,11 +963,11 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   loadTemplate: (templateId, mode = "new-page") => {
     const tpl = LLD_TEMPLATES.find((t) => t.id === templateId);
     if (!tpl) return;
-    get().pushHistory();
     const clonedNodes = JSON.parse(JSON.stringify(tpl.nodes)) as LldNode[];
     const clonedEdges = JSON.parse(JSON.stringify(tpl.edges)) as LldEdge[];
 
-    if (mode === "replace") {
+    if (mode === "replace" && get().activePageId) {
+      get().pushHistory();
       set((s) => ({
         pages: updateActivePage(s.pages, s.activePageId, (page) => ({
           ...page,
@@ -565,39 +978,76 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
         selectedNodeId: null,
         selectedEdgeId: null,
       }));
-    } else {
-      const id = makeId("page");
-      const newPage: DiagramPage = {
-        id,
-        name: tpl.name,
-        nodes: clonedNodes,
-        edges: clonedEdges,
-      };
-      set((s) => ({
-        pages: [...s.pages, newPage],
-        activePageId: id,
-        selectedNodeId: null,
-        selectedEdgeId: null,
-      }));
+      get().persist();
+      return;
     }
-    get().persist();
-  },
 
-  importDocument: (doc) => {
-    get().pushHistory();
+    const { vaults, activeVaultId, folders, files, pages } = get();
+    const id = makeId("file");
+    const path = uniqueFilePath(tpl.name, undefined, files);
+    const newFile: VaultFile = {
+      id,
+      name: tpl.name,
+      folderId: null,
+      path,
+      updatedAt: new Date().toISOString(),
+      nodes: clonedNodes,
+      edges: clonedEdges,
+    };
+    const nextFiles = [...files, newFile];
     set({
-      pages: doc.pages.map((p) => ({
-        ...p,
-        nodes: p.nodes.map(normalizeNodeType),
-      })),
-      activePageId: doc.activePageId,
+      files: nextFiles,
+      pages: [...pages, pageFromFile(newFile)],
+      activePageId: id,
       selectedNodeId: null,
       selectedEdgeId: null,
     });
-    get().persist();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    if (vault) {
+      void persistVaultFileWrite(vault, newFile, folders, nextFiles).catch(() => {});
+    }
+  },
+
+  importDocument: (doc) => {
+    const { vaults, activeVaultId, folders, files, pages } = get();
+    const vault = vaults.find((v) => v.id === activeVaultId);
+    const importedFiles: VaultFile[] = [];
+    const runningFiles = [...files];
+    const now = new Date().toISOString();
+
+    for (const p of doc.pages) {
+      const id = makeId("file");
+      const path = uniqueFilePath(p.name, undefined, runningFiles);
+      const vf: VaultFile = {
+        id,
+        name: p.name,
+        folderId: null,
+        path,
+        updatedAt: now,
+        nodes: p.nodes,
+        edges: p.edges,
+      };
+      importedFiles.push(vf);
+      runningFiles.push(vf);
+    }
+
+    const nextPages = [...pages, ...importedFiles.map(pageFromFile)];
+    set({
+      files: runningFiles,
+      pages: nextPages,
+      activePageId: importedFiles[0]?.id ?? get().activePageId,
+      selectedNodeId: null,
+      selectedEdgeId: null,
+    });
+    if (vault) {
+      for (const vf of importedFiles) {
+        void persistVaultFileWrite(vault, vf, folders, runningFiles).catch(() => {});
+      }
+    }
   },
 
   clearActivePage: () => {
+    if (!get().activePageId) return;
     get().pushHistory();
     set((s) => ({
       pages: updateActivePage(s.pages, s.activePageId, (page) => ({

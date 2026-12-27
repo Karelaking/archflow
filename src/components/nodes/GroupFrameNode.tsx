@@ -24,7 +24,7 @@ export function GroupFrameNode({ data, selected }: NodeProps<LldNode>) {
         }}
       >
         {data.stereotype ? (
-          <span className="font-mono text-[9.5px] uppercase" style={{ color: accent.hex }}>
+          <span className="font-mono text-[11px] uppercase" style={{ color: accent.hex }}>
             {data.stereotype}
           </span>
         ) : null}

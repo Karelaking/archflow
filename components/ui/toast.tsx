@@ -5,7 +5,8 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { AlertCircleIcon, AlertTriangleIcon, CheckTickCircleIcon, InformationCircleIcon, MultipleCrossCancelIcon, RefreshIcon } from "@pikaicons/core-free"
 
 const toast = ToastPrimitive.createToastManager()
 
@@ -126,7 +127,7 @@ function ToastClose({
       {...props}
     >
       {children ?? (
-        <XIcon aria-hidden="true" />
+        <PikaIcon icon={MultipleCrossCancelIcon} aria-hidden="true" />
       )}
     </ToastPrimitive.Close>
   )
@@ -137,31 +138,31 @@ function ToastIcon({ type }: { type: string | undefined }) {
 
   if (type === "success") {
     icon = (
-      <CircleCheckIcon aria-hidden="true" />
+      <PikaIcon icon={CheckTickCircleIcon} aria-hidden="true" />
     )
   }
 
   if (type === "info") {
     icon = (
-      <InfoIcon aria-hidden="true" />
+      <PikaIcon icon={InformationCircleIcon} aria-hidden="true" />
     )
   }
 
   if (type === "warning") {
     icon = (
-      <TriangleAlertIcon aria-hidden="true" />
+      <PikaIcon icon={AlertTriangleIcon} aria-hidden="true" />
     )
   }
 
   if (type === "error") {
     icon = (
-      <OctagonXIcon className="text-destructive" aria-hidden="true" />
+      <PikaIcon icon={AlertCircleIcon} className="text-destructive" aria-hidden="true" />
     )
   }
 
   if (type === "loading") {
     icon = (
-      <Loader2Icon className="animate-spin" aria-hidden="true" />
+      <PikaIcon icon={RefreshIcon} className="animate-spin" aria-hidden="true" />
     )
   }
 

@@ -1,7 +1,8 @@
 "use client";
 
 import type { NodeProps } from "@xyflow/react";
-import { Lock } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import { LockCloseIcon } from "@pikaicons/core-free";
 import { NodeHandles } from "@/src/components/nodes/NodeHandles";
 import { ACCENT_META, type LldNode } from "@/src/types/lld";
 
@@ -14,12 +15,14 @@ export function ClassNode({ data, selected }: NodeProps<LldNode>) {
     <div
       className="group relative min-w-[236px] max-w-[340px] rounded-md border-[1.5px] bg-card text-foreground transition-shadow"
       style={{
-        borderColor: selected ? accent.hex : "var(--border)",
+        borderTopColor: selected ? "var(--brand-purple)" : "var(--border)",
+        borderRightColor: selected ? "var(--brand-purple)" : "var(--border)",
+        borderBottomColor: selected ? "var(--brand-purple)" : "var(--border)",
         borderLeftWidth: 4,
-        borderLeftColor: accent.hex,
+        borderLeftColor: selected ? "var(--brand-purple)" : accent.hex,
         boxShadow: selected
-          ? `0 0 0 2px ${accent.border}, 0 10px 26px -8px rgba(0,0,0,0.28)`
-          : "0 3px 12px -5px rgba(0,0,0,0.22)",
+          ? "0 0 0 2px var(--brand-purple-soft)"
+          : "var(--shadow-xs)",
       }}
     >
       <NodeHandles />
@@ -31,8 +34,12 @@ export function ClassNode({ data, selected }: NodeProps<LldNode>) {
       >
         <span
           aria-hidden="true"
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm font-mono text-[11px] font-bold text-white"
-          style={{ backgroundColor: accent.hex }}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border font-mono text-[11px] font-bold"
+          style={{
+            backgroundColor: accent.softBg,
+            borderColor: accent.border,
+            color: accent.hex,
+          }}
         >
           C
         </span>
@@ -42,12 +49,12 @@ export function ClassNode({ data, selected }: NodeProps<LldNode>) {
               {data.name || "Untitled"}
             </span>
             {data.locked ? (
-              <Lock className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
+              <PikaIcon icon={LockCloseIcon} className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
             ) : null}
           </div>
           {data.stereotype ? (
             <span
-              className="mt-0.5 inline-block font-mono text-[9.5px] font-semibold leading-tight tracking-wide"
+              className="mt-0.5 inline-block font-mono text-[11px] font-semibold leading-tight tracking-wide"
               style={{ color: accent.hex }}
             >
               «{data.stereotype}»

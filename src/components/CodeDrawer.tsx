@@ -1,7 +1,13 @@
 "use client";
 
-import { Check, Copy, Download, X } from "lucide-react";
+import {
+  CopyCopiedIcon,
+  CopyIcon,
+  DownloadBarDownIcon,
+  MultipleCrossCancelIcon,
+} from "@pikaicons/core-free";
 import { useMemo, useState } from "react";
+import { AppIcon } from "@/components/icon";
 import { generateCode } from "@/src/lib/codegen";
 import { downloadTextFile } from "@/src/lib/export";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
@@ -18,10 +24,13 @@ export function CodeDrawer() {
   const pages = useDiagramStore((s) => s.pages);
   const activePageId = useDiagramStore((s) => s.activePageId);
 
-  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const activePage = pages.find((p) => p.id === activePageId) ?? null;
   const code = useMemo(
-    () => generateCode(language, activePage.nodes, activePage.edges),
-    [language, activePage.nodes, activePage.edges]
+    () =>
+      activePage
+        ? generateCode(language, activePage.nodes, activePage.edges)
+        : "// Open or create a diagram file to generate code.",
+    [language, activePage]
   );
 
   if (!open) return null;
@@ -40,7 +49,7 @@ export function CodeDrawer() {
 
   const handleDownload = () => {
     const safeName =
-      activePage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "archflow";
+      activePage?.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "archflow";
     downloadTextFile(`${safeName}.${meta.ext}`, code, meta.mime);
   };
 
@@ -50,16 +59,16 @@ export function CodeDrawer() {
       className="flex h-64 w-full shrink-0 flex-col border-t border-border bg-surface"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-        <div className="af-scroll flex items-center gap-1 overflow-x-auto">
+        <div className="af-scroll-hidden tab-fade-mask flex items-center gap-1 overflow-x-auto px-1">
           {LANG_KEYS.map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => setLanguage(key)}
-              className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 language === key
-                  ? "bg-primary-soft text-primary"
-                  : "text-foreground-secondary hover:bg-accent hover:text-foreground"
+                  ? "bg-brand-purple-soft text-brand-purple"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
               {CODE_LANGUAGE_META[key].label}
@@ -67,20 +76,20 @@ export function CodeDrawer() {
           ))}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground hover:bg-accent"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-success" />
+                <AppIcon icon={CopyCopiedIcon} size={13} className="text-success" />
                 Copied
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <AppIcon icon={CopyIcon} size={13} className="text-muted-foreground" />
                 Copy
               </>
             )}
@@ -88,22 +97,23 @@ export function CodeDrawer() {
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground hover:bg-accent"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
           >
-            <Download className="h-3.5 w-3.5" />.{meta.ext}
+            <AppIcon icon={DownloadBarDownIcon} size={13} className="text-muted-foreground" />
+            .{meta.ext}
           </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close code panel"
-            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <X className="h-4 w-4" />
+            <AppIcon icon={MultipleCrossCancelIcon} size={15} />
           </button>
         </div>
       </div>
 
-      <pre className="af-scroll flex-1 overflow-auto bg-background px-4 py-3 font-mono text-[12px] leading-relaxed text-foreground">
+      <pre className="af-scroll flex-1 overflow-auto bg-background px-4 py-3 font-mono text-xs leading-relaxed text-foreground">
         <code>{code}</code>
       </pre>
     </section>

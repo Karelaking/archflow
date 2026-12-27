@@ -1,9 +1,10 @@
 import { cn } from "cn"
-import { Loader2Icon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { RefreshIcon } from "@pikaicons/core-free"
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   return (
-    <Loader2Icon data-slot="spinner" role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
+    <PikaIcon icon={RefreshIcon} data-slot="spinner" role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
   )
 }
 

@@ -2,12 +2,6 @@
 
 type ThemeValue = "light" | "dark" | "system"
 
-interface TransitionDocument extends Document {
-  startViewTransition?: (updateCallback: () => void) => {
-    finished: Promise<void>
-  }
-}
-
 /**
  * Applies a theme change with a directional circular View Transition reveal
  * originating from the trigger element when supported and reduced motion is off.
@@ -25,9 +19,8 @@ export function applyThemeWithTransition(
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches
-  const doc = document as TransitionDocument
 
-  if (prefersReducedMotion || typeof doc.startViewTransition !== "function") {
+  if (prefersReducedMotion || typeof document.startViewTransition !== "function") {
     setTheme(nextTheme)
     return
   }
@@ -56,7 +49,7 @@ export function applyThemeWithTransition(
   root.style.setProperty("--theme-ty", `${y}px`)
   root.style.setProperty("--theme-tr", `${endRadius}px`)
 
-  doc.startViewTransition(() => {
+  document.startViewTransition(() => {
     setTheme(nextTheme)
   })
 }

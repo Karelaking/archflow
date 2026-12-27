@@ -1,7 +1,8 @@
 "use client";
 
 import type { NodeProps } from "@xyflow/react";
-import { Lock } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import { LockCloseIcon } from "@pikaicons/core-free";
 import { NodeHandles } from "@/src/components/nodes/NodeHandles";
 import { ACCENT_META, type LldNode } from "@/src/types/lld";
 
@@ -14,10 +15,10 @@ export function InterfaceNode({ data, selected }: NodeProps<LldNode>) {
     <div
       className="group relative min-w-[236px] max-w-[340px] rounded-xl border-[1.5px] border-dashed bg-card text-foreground transition-shadow"
       style={{
-        borderColor: selected ? accent.hex : accent.border,
+        borderColor: selected ? "var(--brand-purple)" : accent.border,
         boxShadow: selected
-          ? `0 0 0 2px ${accent.border}, 0 10px 26px -8px rgba(0,0,0,0.28)`
-          : "0 2px 8px -4px rgba(0,0,0,0.12)",
+          ? "0 0 0 2px var(--brand-purple-soft)"
+          : "var(--shadow-xs)",
       }}
     >
       <NodeHandles />
@@ -39,11 +40,11 @@ export function InterfaceNode({ data, selected }: NodeProps<LldNode>) {
               {data.name || "Untitled"}
             </span>
             {data.locked ? (
-              <Lock className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
+              <PikaIcon icon={LockCloseIcon} className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
             ) : null}
           </div>
           <span
-            className="mt-0.5 inline-block rounded px-1.5 py-px font-mono text-[9.5px] font-semibold leading-tight tracking-wide"
+            className="mt-0.5 inline-block rounded px-1.5 py-px font-mono text-[11px] font-semibold leading-tight tracking-wide"
             style={{ backgroundColor: accent.softBg, color: accent.hex }}
           >
             «{data.stereotype || "interface"}»

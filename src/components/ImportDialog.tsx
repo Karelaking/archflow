@@ -1,7 +1,12 @@
 "use client";
 
-import { AlertCircle, Upload, X } from "lucide-react";
+import {
+  AlertCircleIcon,
+  MultipleCrossCancelIcon,
+  UploadBarUpIcon,
+} from "@pikaicons/core-free";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { AppIcon } from "@/components/icon";
 import { parseImportedDocument } from "@/src/lib/export";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
 
@@ -53,26 +58,26 @@ export function ImportDialog() {
         setError(null);
         if (dialogRef.current) dialogRef.current.returnValue = "";
       }}
-      className="af-modal m-auto w-full max-w-lg rounded-xl border border-border bg-surface p-0 text-foreground shadow-2xl"
+      className="af-modal m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-border bg-popover p-0 text-popover-foreground shadow-lg"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h1 id="import-dialog-title" className="text-sm font-semibold">
-          Import ArchFlow Workspace JSON
+        <h1 id="import-dialog-title" className="font-heading text-sm font-semibold">
+          Import ArchFlow JSON into vault
         </h1>
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close import dialog"
-          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <X className="h-4 w-4" />
+          <AppIcon icon={MultipleCrossCancelIcon} size={15} />
         </button>
       </div>
 
-      <div className="space-y-3 p-4 text-xs">
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 py-4 text-foreground-secondary hover:border-primary hover:text-foreground">
-          <Upload className="h-4 w-4" />
-          <span>Choose a `.json` workspace file</span>
+      <div className="flex flex-col gap-3 p-4 text-xs">
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-muted-foreground transition-colors hover:border-brand-purple hover:text-foreground">
+          <AppIcon icon={UploadBarUpIcon} size={16} />
+          <span>Choose a .json workspace file</span>
           <input
             type="file"
             accept=".json,application/json"
@@ -81,7 +86,7 @@ export function ImportDialog() {
           />
         </label>
 
-        <label className="block space-y-1">
+        <label className="flex flex-col gap-1.5">
           <span className="text-[11px] font-medium text-muted-foreground">
             Or paste ArchFlow JSON
           </span>
@@ -94,13 +99,16 @@ export function ImportDialog() {
               setError(null);
             }}
             placeholder='{"schemaVersion": 1, "pages": [...]}'
-            className="w-full rounded-md border border-border bg-background p-2.5 font-mono text-[11px] text-foreground focus:border-primary focus:outline-none"
+            className="w-full rounded-lg border border-input bg-background p-2.5 font-mono text-[11px] text-foreground focus-visible:border-brand-purple"
           />
         </label>
 
         {error ? (
-          <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-2.5 text-[11px] text-destructive"
+          >
+            <AppIcon icon={AlertCircleIcon} size={14} className="mt-0.5" />
             <span>{error}</span>
           </div>
         ) : null}
@@ -109,7 +117,7 @@ export function ImportDialog() {
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="rounded-md border border-border px-3 py-1.5 font-medium text-foreground-secondary hover:bg-accent hover:text-foreground"
+            className="h-8 rounded-lg border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           >
             Cancel
           </button>
@@ -117,9 +125,9 @@ export function ImportDialog() {
             type="button"
             disabled={!raw.trim()}
             onClick={handleImport}
-            className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
+            className="h-8 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
           >
-            Import Workspace
+            Import into vault
           </button>
         </div>
       </div>

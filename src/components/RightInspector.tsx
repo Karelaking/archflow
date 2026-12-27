@@ -1,18 +1,19 @@
 "use client";
 
 import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowLeftRight,
-  Copy,
-  Info,
-  Lock,
-  PanelRightClose,
-  Plus,
-  Trash2,
-  Unlock,
-} from "lucide-react";
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  CopyIcon,
+  DeleteDustbin01Icon,
+  InformationCircleIcon,
+  LockCloseIcon,
+  LockOpenIcon,
+  MultipleCrossCancelIcon,
+  PlusIcon,
+  RefreshIcon,
+} from "@pikaicons/core-free";
 import { useMemo } from "react";
+import { AppIcon } from "@/components/icon";
 import { lintDiagram } from "@/src/lib/linter";
 import { makeId } from "@/src/lib/nodeFactory";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
@@ -48,9 +49,9 @@ export function RightInspector() {
   const requestFocusNode = useDiagramStore((s) => s.requestFocusNode);
   const pushHistory = useDiagramStore((s) => s.pushHistory);
 
-  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
-  const nodes = activePage.nodes;
-  const edges = activePage.edges;
+  const activePage = pages.find((p) => p.id === activePageId) ?? null;
+  const nodes = useMemo(() => activePage?.nodes ?? [], [activePage]);
+  const edges = useMemo(() => activePage?.edges ?? [], [activePage]);
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
   const selectedEdge = edges.find((e) => e.id === selectedEdgeId) ?? null;
@@ -59,15 +60,18 @@ export function RightInspector() {
   if (!rightOpen) return null;
 
   const inputCls =
-    "w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none";
+    "w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-brand-purple";
+
+  const labelCls =
+    "font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground";
 
   return (
     <aside
       aria-label="Inspector panel"
-      className="flex h-full w-76 shrink-0 flex-col border-l border-border bg-surface"
+      className="absolute inset-y-0 right-0 z-20 flex h-full w-76 shrink-0 flex-col border-l border-sidebar-border bg-sidebar md:static"
     >
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <h2 className="text-xs font-semibold text-foreground">
+      <div className="flex items-center justify-between border-b border-sidebar-border px-3 py-2">
+        <h2 className="font-heading text-xs font-semibold text-foreground">
           {selectedNode
             ? `Inspector · ${selectedNode.data.kind}`
             : selectedEdge
@@ -77,57 +81,58 @@ export function RightInspector() {
         <button
           type="button"
           onClick={() => setRightOpen(false)}
-          title="Collapse inspector"
-          aria-label="Collapse inspector"
-          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          title="Close inspector"
+          aria-label="Close inspector"
+          className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
         >
-          <PanelRightClose className="h-4 w-4" />
+          <AppIcon icon={MultipleCrossCancelIcon} size={15} />
         </button>
       </div>
 
       <div className="af-scroll flex-1 overflow-y-auto p-3 text-xs">
         {/* NODE INSPECTOR */}
         {selectedNode ? (
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => toggleNodeLock(selectedNode.id)}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground-secondary hover:bg-accent hover:text-foreground"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
               >
                 {selectedNode.data.locked ? (
                   <>
-                    <Unlock className="h-3 w-3" /> Unlock
+                    <AppIcon icon={LockOpenIcon} size={13} className="text-muted-foreground" />
+                    Unlock
                   </>
                 ) : (
                   <>
-                    <Lock className="h-3 w-3" /> Lock
+                    <AppIcon icon={LockCloseIcon} size={13} className="text-muted-foreground" />
+                    Lock
                   </>
                 )}
               </button>
               <button
                 type="button"
                 onClick={duplicateSelectedNode}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground-secondary hover:bg-accent hover:text-foreground"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
               >
-                <Copy className="h-3 w-3" /> Duplicate
+                <AppIcon icon={CopyIcon} size={13} className="text-muted-foreground" />
+                Duplicate
               </button>
               <button
                 type="button"
                 onClick={deleteSelected}
                 title="Delete element"
                 aria-label="Delete element"
-                className="inline-flex items-center justify-center rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1 text-destructive hover:bg-destructive/20"
+                className="inline-flex size-8 items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <AppIcon icon={DeleteDustbin01Icon} size={14} />
               </button>
             </div>
 
-            <div className="space-y-2">
-              <label className="block space-y-1">
-                <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">
-                  Name
-                </span>
+            <div className="flex flex-col gap-2.5">
+              <label className="flex flex-col gap-1">
+                <span className={labelCls}>Name</span>
                 <input
                   type="text"
                   value={selectedNode.data.name}
@@ -140,10 +145,8 @@ export function RightInspector() {
               </label>
 
               {selectedNode.data.kind !== "note" ? (
-                <label className="block space-y-1">
-                  <span className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">
-                    Stereotype
-                  </span>
+                <label className="flex flex-col gap-1">
+                  <span className={labelCls}>Stereotype</span>
                   <input
                     type="text"
                     value={selectedNode.data.stereotype ?? ""}
@@ -159,10 +162,8 @@ export function RightInspector() {
                 </label>
               ) : null}
 
-              <div>
-                <span className="mb-1.5 block text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">
-                  Accent Color
-                </span>
+              <div className="flex flex-col gap-1.5">
+                <span className={labelCls}>Color tag</span>
                 <div className="flex flex-wrap gap-1.5">
                   {ACCENT_KEYS.map((key) => {
                     const active = selectedNode.data.accent === key;
@@ -172,9 +173,12 @@ export function RightInspector() {
                         type="button"
                         title={ACCENT_META[key].label}
                         aria-label={`Color ${ACCENT_META[key].label}`}
+                        aria-pressed={active}
                         onClick={() => updateNodeData(selectedNode.id, { accent: key })}
-                        className={`h-5 w-5 rounded-full transition-transform ${
-                          active ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-surface" : "hover:scale-105"
+                        className={`size-5 rounded-full transition-transform ${
+                          active
+                            ? "scale-110 ring-2 ring-brand-purple ring-offset-2 ring-offset-sidebar"
+                            : "hover:scale-105"
                         }`}
                         style={{ backgroundColor: ACCENT_META[key].hex }}
                       />
@@ -187,9 +191,9 @@ export function RightInspector() {
             {/* CLASS / ABSTRACT / INTERFACE FIELDS */}
             {["class", "abstract", "interface"].includes(selectedNode.data.kind) ? (
               <>
-                <div className="space-y-2 border-t border-border pt-3">
+                <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className={`${labelCls} tabular-nums`}>
                       Fields ({selectedNode.data.fields?.length ?? 0})
                     </span>
                     <button
@@ -203,16 +207,16 @@ export function RightInspector() {
                           ],
                         });
                       }}
-                      className="inline-flex items-center gap-1 rounded bg-primary-soft px-2 py-0.5 text-[10.5px] font-medium text-primary"
+                      className="inline-flex items-center gap-1 rounded-md bg-brand-purple-soft px-2 py-0.5 text-[11px] font-medium text-brand-purple"
                     >
-                      <Plus className="h-3 w-3" /> Add
+                      <AppIcon icon={PlusIcon} size={12} /> Add
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     {(selectedNode.data.fields ?? []).map((f, idx) => (
                       <div
                         key={f.id}
-                        className="space-y-1.5 rounded-md border border-border bg-card p-2"
+                        className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2"
                       >
                         <div className="flex gap-1">
                           <select
@@ -223,7 +227,7 @@ export function RightInspector() {
                               next[idx] = { ...f, visibility: e.target.value as Visibility };
                               updateNodeData(selectedNode.id, { fields: next });
                             }}
-                            className="w-11 rounded border border-border bg-background px-1 py-1 font-mono text-[11px] text-foreground"
+                            className="w-11 rounded-lg border border-input bg-background px-1 py-1 font-mono text-[11px] text-foreground"
                           >
                             <option value="+">+</option>
                             <option value="-">-</option>
@@ -251,9 +255,9 @@ export function RightInspector() {
                                 fields: (selectedNode.data.fields ?? []).filter((x) => x.id !== f.id),
                               });
                             }}
-                            className="rounded px-1 text-muted-foreground hover:text-destructive"
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <AppIcon icon={DeleteDustbin01Icon} size={13} />
                           </button>
                         </div>
                         <div className="flex items-center gap-2">
@@ -269,7 +273,7 @@ export function RightInspector() {
                             }}
                             className={`${inputCls} font-mono text-[11px]`}
                           />
-                          <label className="flex shrink-0 items-center gap-1 text-[10px] text-foreground-secondary">
+                          <label className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                             <input
                               type="checkbox"
                               checked={Boolean(f.isStatic)}
@@ -281,7 +285,7 @@ export function RightInspector() {
                             />
                             static
                           </label>
-                          <label className="flex shrink-0 items-center gap-1 text-[10px] text-foreground-secondary">
+                          <label className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                             <input
                               type="checkbox"
                               checked={Boolean(f.isReadonly)}
@@ -300,9 +304,9 @@ export function RightInspector() {
                 </div>
 
                 {/* METHODS */}
-                <div className="space-y-2 border-t border-border pt-3">
+                <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className={`${labelCls} tabular-nums`}>
                       Methods ({selectedNode.data.methods?.length ?? 0})
                     </span>
                     <button
@@ -322,16 +326,16 @@ export function RightInspector() {
                           ],
                         });
                       }}
-                      className="inline-flex items-center gap-1 rounded bg-primary-soft px-2 py-0.5 text-[10.5px] font-medium text-primary"
+                      className="inline-flex items-center gap-1 rounded-md bg-brand-purple-soft px-2 py-0.5 text-[11px] font-medium text-brand-purple"
                     >
-                      <Plus className="h-3 w-3" /> Add
+                      <AppIcon icon={PlusIcon} size={12} /> Add
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     {(selectedNode.data.methods ?? []).map((m, idx) => (
                       <div
                         key={m.id}
-                        className="space-y-1.5 rounded-md border border-border bg-card p-2"
+                        className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2"
                       >
                         <div className="flex gap-1">
                           <select
@@ -342,7 +346,7 @@ export function RightInspector() {
                               next[idx] = { ...m, visibility: e.target.value as Visibility };
                               updateNodeData(selectedNode.id, { methods: next });
                             }}
-                            className="w-11 rounded border border-border bg-background px-1 py-1 font-mono text-[11px] text-foreground"
+                            className="w-11 rounded-lg border border-input bg-background px-1 py-1 font-mono text-[11px] text-foreground"
                           >
                             <option value="+">+</option>
                             <option value="-">-</option>
@@ -370,9 +374,9 @@ export function RightInspector() {
                                 methods: (selectedNode.data.methods ?? []).filter((x) => x.id !== m.id),
                               });
                             }}
-                            className="rounded px-1 text-muted-foreground hover:text-destructive"
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <AppIcon icon={DeleteDustbin01Icon} size={13} />
                           </button>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -401,8 +405,8 @@ export function RightInspector() {
                             className={`${inputCls} font-mono text-[11px]`}
                           />
                         </div>
-                        <div className="flex items-center gap-3">
-                          <label className="flex items-center gap-1 text-[10px] text-foreground-secondary">
+                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                          <label className="flex items-center gap-1">
                             <input
                               type="checkbox"
                               checked={Boolean(m.isStatic)}
@@ -414,7 +418,7 @@ export function RightInspector() {
                             />
                             static
                           </label>
-                          <label className="flex items-center gap-1 text-[10px] text-foreground-secondary">
+                          <label className="flex items-center gap-1">
                             <input
                               type="checkbox"
                               checked={Boolean(m.isAbstract)}
@@ -436,10 +440,8 @@ export function RightInspector() {
 
             {/* ENUM VALUES */}
             {selectedNode.data.kind === "enum" ? (
-              <div className="space-y-2 border-t border-border pt-3">
-                <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Values (one per line)
-                </span>
+              <label className="flex flex-col gap-1.5 border-t border-sidebar-border pt-3">
+                <span className={labelCls}>Values (one per line)</span>
                 <textarea
                   rows={6}
                   value={(selectedNode.data.values ?? []).join("\n")}
@@ -454,14 +456,14 @@ export function RightInspector() {
                   }
                   className={`${inputCls} font-mono text-[11px] leading-relaxed`}
                 />
-              </div>
+              </label>
             ) : null}
 
             {/* DB TABLE COLUMNS */}
             {selectedNode.data.kind === "table" ? (
-              <div className="space-y-2 border-t border-border pt-3">
+              <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <span className={`${labelCls} tabular-nums`}>
                     Columns ({selectedNode.data.columns?.length ?? 0})
                   </span>
                   <button
@@ -475,16 +477,16 @@ export function RightInspector() {
                         ],
                       });
                     }}
-                    className="inline-flex items-center gap-1 rounded bg-primary-soft px-2 py-0.5 text-[10.5px] font-medium text-primary"
+                    className="inline-flex items-center gap-1 rounded-md bg-brand-purple-soft px-2 py-0.5 text-[11px] font-medium text-brand-purple"
                   >
-                    <Plus className="h-3 w-3" /> Add
+                    <AppIcon icon={PlusIcon} size={12} /> Add
                   </button>
                 </div>
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   {(selectedNode.data.columns ?? []).map((col, idx) => (
                     <div
                       key={col.id}
-                      className="space-y-1.5 rounded-md border border-border bg-card p-2"
+                      className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2"
                     >
                       <div className="flex gap-1">
                         <input
@@ -507,9 +509,9 @@ export function RightInspector() {
                               columns: (selectedNode.data.columns ?? []).filter((x) => x.id !== col.id),
                             });
                           }}
-                          className="rounded px-1 text-muted-foreground hover:text-destructive"
+                          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <AppIcon icon={DeleteDustbin01Icon} size={13} />
                         </button>
                       </div>
                       <input
@@ -523,7 +525,7 @@ export function RightInspector() {
                         }}
                         className={`${inputCls} font-mono text-[11px]`}
                       />
-                      <div className="flex items-center gap-2.5 text-[10px] text-foreground-secondary">
+                      <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground">
                         <label className="flex items-center gap-1">
                           <input
                             type="checkbox"
@@ -581,10 +583,8 @@ export function RightInspector() {
 
             {/* DESCRIPTION / NOTE BODY */}
             {selectedNode.data.kind === "note" ? (
-              <label className="block space-y-1 border-t border-border pt-3">
-                <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Note Content
-                </span>
+              <label className="flex flex-col gap-1.5 border-t border-sidebar-border pt-3">
+                <span className={labelCls}>Note Content</span>
                 <textarea
                   rows={6}
                   value={selectedNode.data.body ?? ""}
@@ -596,10 +596,8 @@ export function RightInspector() {
                 />
               </label>
             ) : (
-              <label className="block space-y-1 border-t border-border pt-3">
-                <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Description / Notes
-                </span>
+              <label className="flex flex-col gap-1.5 border-t border-sidebar-border pt-3">
+                <span className={labelCls}>Description / Notes</span>
                 <textarea
                   rows={3}
                   value={selectedNode.data.description ?? ""}
@@ -615,29 +613,29 @@ export function RightInspector() {
           </div>
         ) : selectedEdge ? (
           /* EDGE INSPECTOR */
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => reverseEdge(selectedEdge.id)}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground-secondary hover:bg-accent hover:text-foreground"
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
               >
-                <ArrowLeftRight className="h-3.5 w-3.5" /> Reverse
+                <AppIcon icon={RefreshIcon} size={13} className="text-muted-foreground" />
+                Reverse
               </button>
               <button
                 type="button"
                 onClick={deleteSelected}
-                className="inline-flex items-center justify-center gap-1 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive hover:bg-destructive/20"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 text-[11px] font-medium text-destructive transition-colors hover:bg-destructive/20"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Delete
+                <AppIcon icon={DeleteDustbin01Icon} size={13} />
+                Delete
               </button>
             </div>
 
-            <div className="space-y-1.5">
-              <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Relationship Type
-              </span>
-              <div className="space-y-1">
+            <div className="flex flex-col gap-1.5">
+              <span className={labelCls}>Relationship Type</span>
+              <div className="flex flex-col gap-1">
                 {RELATION_KEYS.map((key) => {
                   const meta = RELATION_META[key];
                   const active = (selectedEdge.data?.relation ?? "association") === key;
@@ -649,24 +647,22 @@ export function RightInspector() {
                         pushHistory();
                         updateEdgeData(selectedEdge.id, { relation: key });
                       }}
-                      className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left transition-colors ${
+                      className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                         active
-                          ? "border-primary bg-primary-soft text-primary"
+                          ? "border-brand-purple bg-brand-purple-soft text-brand-purple"
                           : "border-border bg-card text-foreground hover:bg-accent"
                       }`}
                     >
                       <span className="font-medium">{meta.label}</span>
-                      <span className="font-mono text-[10px] opacity-75">{meta.short}</span>
+                      <span className="font-mono text-[11px] opacity-80">{meta.short}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <label className="block space-y-1">
-              <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Label
-              </span>
+            <label className="flex flex-col gap-1">
+              <span className={labelCls}>Label</span>
               <input
                 type="text"
                 value={selectedEdge.data?.label ?? ""}
@@ -680,10 +676,8 @@ export function RightInspector() {
             </label>
 
             <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Source Card.
-                </span>
+              <label className="flex flex-col gap-1">
+                <span className={labelCls}>Source Card.</span>
                 <input
                   type="text"
                   value={selectedEdge.data?.sourceCardinality ?? ""}
@@ -696,10 +690,8 @@ export function RightInspector() {
                   className={`${inputCls} font-mono`}
                 />
               </label>
-              <label className="block space-y-1">
-                <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Target Card.
-                </span>
+              <label className="flex flex-col gap-1">
+                <span className={labelCls}>Target Card.</span>
                 <input
                   type="text"
                   value={selectedEdge.data?.targetCardinality ?? ""}
@@ -714,10 +706,8 @@ export function RightInspector() {
               </label>
             </div>
 
-            <label className="block space-y-1">
-              <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Routing Style
-              </span>
+            <label className="flex flex-col gap-1">
+              <span className={labelCls}>Routing Style</span>
               <select
                 value={selectedEdge.data?.routeStyle ?? "smoothstep"}
                 onChange={(e) =>
@@ -733,7 +723,7 @@ export function RightInspector() {
               </select>
             </label>
 
-            <label className="flex items-center justify-between rounded-md border border-border bg-card px-2.5 py-2">
+            <label className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2">
               <span className="font-medium text-foreground">Animate flow</span>
               <input
                 type="checkbox"
@@ -746,34 +736,26 @@ export function RightInspector() {
           </div>
         ) : (
           /* WORKSPACE OVERVIEW & DIAGNOSTICS */
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-border bg-card p-2.5">
-                <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                  Elements
-                </div>
-                <div className="mt-0.5 text-lg font-semibold text-foreground">
+              <div className="rounded-xl border border-border bg-card p-3">
+                <div className={labelCls}>Elements</div>
+                <div className="mt-1 font-heading text-lg font-semibold tabular-nums text-foreground">
                   {nodes.length}
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-card p-2.5">
-                <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                  Relations
-                </div>
-                <div className="mt-0.5 text-lg font-semibold text-foreground">
+              <div className="rounded-xl border border-border bg-card p-3">
+                <div className={labelCls}>Relations</div>
+                <div className="mt-1 font-heading text-lg font-semibold tabular-nums text-foreground">
                   {edges.length}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-border pt-3">
-              <h3 className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                New Connection Defaults
-              </h3>
-              <label className="block space-y-1">
-                <span className="text-[11px] text-foreground-secondary">
-                  Relationship
-                </span>
+            <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
+              <h3 className={labelCls}>New Connection Defaults</h3>
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-muted-foreground">Relationship</span>
                 <select
                   value={defaultRelation}
                   onChange={(e) => setDefaultRelation(e.target.value as UmlRelationType)}
@@ -786,10 +768,8 @@ export function RightInspector() {
                   ))}
                 </select>
               </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] text-foreground-secondary">
-                  Line style
-                </span>
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] text-muted-foreground">Line style</span>
                 <select
                   value={defaultRouteStyle}
                   onChange={(e) => setDefaultRouteStyle(e.target.value as EdgeRouteStyle)}
@@ -802,40 +782,38 @@ export function RightInspector() {
               </label>
             </div>
 
-            <div className="space-y-2 border-t border-border pt-3">
-              <h3 className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="flex flex-col gap-2 border-t border-sidebar-border pt-3">
+              <h3 className={`${labelCls} tabular-nums`}>
                 LLD Diagnostics ({diagnostics.length})
               </h3>
               {diagnostics.length === 0 ? (
-                <div className="rounded-lg border border-success-border bg-success-soft p-2.5 text-[11px] text-success">
+                <div className="rounded-xl border border-success/30 bg-success/10 p-2.5 text-[11px] text-success">
                   No structural issues detected.
                 </div>
               ) : (
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   {diagnostics.map((d) => {
-                    const Icon =
+                    const icon =
                       d.severity === "error"
-                        ? AlertCircle
+                        ? AlertCircleIcon
                         : d.severity === "warning"
-                          ? AlertTriangle
-                          : Info;
-                    const color =
+                          ? AlertTriangleIcon
+                          : InformationCircleIcon;
+                    const tone =
                       d.severity === "error"
                         ? "text-destructive border-destructive/30 bg-destructive/10"
                         : d.severity === "warning"
-                          ? "text-amber-500 border-amber-500/30 bg-amber-500/10"
-                          : "text-sky-500 border-sky-500/30 bg-sky-500/10";
+                          ? "text-warning border-warning/30 bg-warning/10"
+                          : "text-brand-purple border-brand-purple/30 bg-brand-purple-soft";
                     return (
                       <button
                         key={d.id}
                         type="button"
                         onClick={() => d.nodeId && requestFocusNode(d.nodeId)}
-                        className={`flex w-full items-start gap-2 rounded-md border p-2 text-left text-[11px] transition-opacity hover:opacity-90 ${color}`}
+                        className={`flex w-full items-start gap-2 rounded-xl border p-2.5 text-left text-[11px] transition-opacity hover:opacity-90 ${tone}`}
                       >
-                        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span className="leading-snug text-foreground">
-                          {d.message}
-                        </span>
+                        <AppIcon icon={icon} size={14} className="mt-0.5" />
+                        <span className="leading-snug text-foreground">{d.message}</span>
                       </button>
                     );
                   })}
@@ -843,37 +821,35 @@ export function RightInspector() {
               )}
             </div>
 
-            <div className="space-y-1.5 border-t border-border pt-3 text-[11px] text-foreground-secondary">
-              <h3 className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Shortcuts
-              </h3>
+            <div className="flex flex-col gap-1.5 border-t border-sidebar-border pt-3 text-[11px] text-muted-foreground">
+              <h3 className={labelCls}>Shortcuts</h3>
               <div className="flex justify-between">
                 <span>Command palette</span>
-                <kbd className="rounded border border-border px-1 font-mono text-[10px]">
+                <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">
                   Ctrl/⌘ K
                 </kbd>
               </div>
               <div className="flex justify-between">
                 <span>Undo / Redo</span>
-                <kbd className="rounded border border-border px-1 font-mono text-[10px]">
+                <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">
                   Ctrl/⌘ Z / ⇧Z
                 </kbd>
               </div>
               <div className="flex justify-between">
                 <span>Copy / Paste</span>
-                <kbd className="rounded border border-border px-1 font-mono text-[10px]">
+                <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">
                   Ctrl/⌘ C / V
                 </kbd>
               </div>
               <div className="flex justify-between">
                 <span>Duplicate</span>
-                <kbd className="rounded border border-border px-1 font-mono text-[10px]">
+                <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">
                   Ctrl/⌘ D
                 </kbd>
               </div>
               <div className="flex justify-between">
                 <span>Delete selected</span>
-                <kbd className="rounded border border-border px-1 font-mono text-[10px]">
+                <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[11px]">
                   Del / ⌫
                 </kbd>
               </div>

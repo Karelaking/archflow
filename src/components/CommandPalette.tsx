@@ -1,16 +1,18 @@
 "use client";
 
 import {
-  Code2,
-  LayoutTemplate,
-  Network,
-  Plus,
-  Search,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+  CodeIcon,
+  DeleteDustbin01Icon,
+  File02Icon,
+  FolderIcon,
+  LayerThreeIcon,
+  LayoutGridStackDownIcon,
+  MultipleCrossCancelIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@pikaicons/core-free";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppIcon } from "@/components/icon";
 import { PALETTE_ITEMS } from "@/src/lib/nodeFactory";
 import { LLD_TEMPLATES } from "@/src/lib/templates";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
@@ -23,6 +25,33 @@ interface CommandItem {
   run: () => void;
 }
 
+/**
+ * Safely renders query highlights with high-contrast <mark> elements
+ * (no dangerouslySetInnerHTML).
+ */
+function HighlightedText({ text, query }: { text: string; query: string }): ReactNode {
+  const trimmed = query.trim();
+  if (!trimmed) return text;
+  const lower = text.toLowerCase();
+  const qLower = trimmed.toLowerCase();
+  const idx = lower.indexOf(qLower);
+  if (idx === -1) return text;
+
+  const before = text.slice(0, idx);
+  const match = text.slice(idx, idx + trimmed.length);
+  const after = text.slice(idx + trimmed.length);
+
+  return (
+    <>
+      {before}
+      <mark className="rounded bg-brand-purple/20 px-0.5 text-foreground ring-1 ring-brand-purple/25 dark:bg-brand-purple/30 dark:ring-brand-purple/40">
+        {match}
+      </mark>
+      {after}
+    </>
+  );
+}
+
 export function CommandPalette() {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -30,19 +59,27 @@ export function CommandPalette() {
 
   const open = useDiagramStore((s) => s.commandOpen);
   const setOpen = useDiagramStore((s) => s.setCommandOpen);
+  const vaults = useDiagramStore((s) => s.vaults);
+  const folders = useDiagramStore((s) => s.folders);
+  const files = useDiagramStore((s) => s.files);
   const pages = useDiagramStore((s) => s.pages);
   const activePageId = useDiagramStore((s) => s.activePageId);
+
   const addNode = useDiagramStore((s) => s.addNode);
   const applyAutoLayout = useDiagramStore((s) => s.applyAutoLayout);
   const loadTemplate = useDiagramStore((s) => s.loadTemplate);
   const setCodeDrawerOpen = useDiagramStore((s) => s.setCodeDrawerOpen);
   const setImportOpen = useDiagramStore((s) => s.setImportOpen);
   const setActivePage = useDiagramStore((s) => s.setActivePage);
-  const addPage = useDiagramStore((s) => s.addPage);
+  const createFile = useDiagramStore((s) => s.createFile);
+  const createFolder = useDiagramStore((s) => s.createFolder);
+  const switchVault = useDiagramStore((s) => s.switchVault);
+  const setVaultModalOpen = useDiagramStore((s) => s.setVaultModalOpen);
+  const setVaultExplorerOpen = useDiagramStore((s) => s.setVaultExplorerOpen);
   const requestFocusNode = useDiagramStore((s) => s.requestFocusNode);
   const clearActivePage = useDiagramStore((s) => s.clearActivePage);
 
-  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const activePage = pages.find((p) => p.id === activePageId) ?? null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -84,7 +121,43 @@ export function CommandPalette() {
   }, []);
 
   const items = useMemo<CommandItem[]>(() => {
+    const folderNameById = new Map(folders.map((f) => [f.id, f.path]));
     const list: CommandItem[] = [
+      {
+        id: "new-file-root",
+        group: "Vault",
+        label: "New diagram file in vault root",
+        run: () => createFile(undefined, null),
+      },
+      {
+        id: "new-folder",
+        group: "Vault",
+        label: "Create new folder",
+        run: () => {
+          createFolder("New Folder", null);
+          setVaultExplorerOpen(true);
+        },
+      },
+      {
+        id: "new-vault",
+        group: "Vault",
+        label: "Create new vault…",
+        run: () => setVaultModalOpen("create"),
+      },
+      ...vaults.map((v) => ({
+        id: `vault-${v.id}`,
+        group: "Switch Vault",
+        label: v.name,
+        hint: "Vault",
+        run: () => void switchVault(v.id),
+      })),
+      ...files.map((f) => ({
+        id: `file-${f.id}`,
+        group: "Files",
+        label: f.name,
+        hint: f.folderId ? (folderNameById.get(f.folderId) ?? "Folder") : "Root",
+        run: () => setActivePage(f.id),
+      })),
       {
         id: "layout-tb",
         group: "Actions",
@@ -110,15 +183,9 @@ export function CommandPalette() {
         run: () => setImportOpen(true),
       },
       {
-        id: "new-page",
-        group: "Actions",
-        label: "Create New Diagram Page",
-        run: () => addPage(),
-      },
-      {
         id: "clear-page",
         group: "Actions",
-        label: "Clear Current Page",
+        label: "Clear Current File",
         run: () => clearActivePage(),
       },
       ...PALETTE_ITEMS.map((p) => ({
@@ -135,13 +202,7 @@ export function CommandPalette() {
         hint: t.category,
         run: () => loadTemplate(t.id, "new-page"),
       })),
-      ...pages.map((p) => ({
-        id: `page-${p.id}`,
-        group: "Pages",
-        label: `Switch to "${p.name}"`,
-        run: () => setActivePage(p.id),
-      })),
-      ...activePage.nodes.map((n) => ({
+      ...(activePage?.nodes ?? []).map((n) => ({
         id: `jump-${n.id}`,
         group: "Jump to Element",
         label: n.data.name || n.data.kind,
@@ -158,26 +219,33 @@ export function CommandPalette() {
         (i.hint?.toLowerCase().includes(q) ?? false)
     );
   }, [
-    activePage.nodes,
+    activePage,
     addNode,
-    addPage,
     applyAutoLayout,
     clearActivePage,
+    createFile,
+    createFolder,
+    files,
+    folders,
     loadTemplate,
-    pages,
     query,
     requestFocusNode,
     setActivePage,
     setCodeDrawerOpen,
     setImportOpen,
+    setVaultExplorerOpen,
+    setVaultModalOpen,
+    switchVault,
+    vaults,
   ]);
 
   const iconForGroup = (group: string) => {
-    if (group === "Insert Element") return Plus;
-    if (group === "Templates & Patterns") return LayoutTemplate;
-    if (group === "Jump to Element") return Network;
-    if (group === "Actions") return Code2;
-    return Upload;
+    if (group === "Insert Element") return PlusIcon;
+    if (group === "Templates & Patterns") return LayoutGridStackDownIcon;
+    if (group === "Vault" || group === "Switch Vault") return LayerThreeIcon;
+    if (group === "Files") return File02Icon;
+    if (group === "Actions") return CodeIcon;
+    return FolderIcon;
   };
 
   return (
@@ -190,10 +258,10 @@ export function CommandPalette() {
         setQuery("");
         if (dialogRef.current) dialogRef.current.returnValue = "";
       }}
-      className="af-modal m-auto w-full max-w-lg rounded-xl border border-border bg-surface p-0 text-foreground shadow-2xl"
+      className="af-modal m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-border bg-popover p-0 text-popover-foreground shadow-lg"
     >
       <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <AppIcon icon={SearchIcon} size={15} className="text-muted-foreground" />
         <h1 id="cmd-palette-title" className="sr-only">
           Command Palette
         </h1>
@@ -203,28 +271,28 @@ export function CommandPalette() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search commands, elements, templates, nodes…"
+          placeholder="Search vaults, files, commands, elements…"
           className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close command palette"
-          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <X className="h-4 w-4" />
+          <AppIcon icon={MultipleCrossCancelIcon} size={15} />
         </button>
       </div>
 
       <div className="af-scroll max-h-80 overflow-y-auto p-2">
         {items.length === 0 ? (
-          <div className="py-8 text-center text-xs text-muted-foreground">
-            No matching commands found.
+          <div className="py-10 text-center text-xs text-muted-foreground">
+            No matching commands or files found.
           </div>
         ) : (
           items.map((item) => {
-            const Icon =
-              item.id === "clear-page" ? Trash2 : iconForGroup(item.group);
+            const icon =
+              item.id === "clear-page" ? DeleteDustbin01Icon : iconForGroup(item.group);
             return (
               <button
                 key={item.id}
@@ -235,11 +303,11 @@ export function CommandPalette() {
                 }}
                 className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent"
               >
-                <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
-                <span className="flex-1 truncate font-medium text-foreground">
-                  {item.label}
+                <AppIcon icon={icon} size={14} className="text-muted-foreground" />
+                <span className="line-clamp-2 flex-1 break-words font-medium text-foreground">
+                  <HighlightedText text={item.label} query={query} />
                 </span>
-                <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] text-muted-foreground">
                   {item.hint || item.group}
                 </span>
               </button>

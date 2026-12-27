@@ -6,7 +6,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { ChevronRightIcon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { ChevronRightIcon } from "@pikaicons/core-free"
 
 function Trace({ className, ...props }: React.ComponentProps<"div">) {
   return (
@@ -119,7 +120,7 @@ function TraceCollapsibleTrigger({
     >
       {children}
       <TraceIcon className="transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90">
-        <ChevronRightIcon
+        <PikaIcon icon={ChevronRightIcon}
         />
       </TraceIcon>
     </CollapsibleTrigger>

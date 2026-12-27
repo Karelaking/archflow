@@ -5,7 +5,8 @@ import useEmblaCarousel, {
 } from "embla-carousel-react"
 
 import { Button } from "@/components/ui/button"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { ChevronLeftIcon, ChevronRightIcon } from "@pikaicons/core-free"
 
 type CarouselApi = UseEmblaCarouselType[1]
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
@@ -193,7 +194,7 @@ function CarouselPrevious({
       onClick={scrollPrev}
       {...props}
     >
-      <ChevronLeftIcon />
+      <PikaIcon icon={ChevronLeftIcon} />
       <span className="sr-only">Previous slide</span>
     </Button>
   )
@@ -223,7 +224,7 @@ function CarouselNext({
       onClick={scrollNext}
       {...props}
     >
-      <ChevronRightIcon />
+      <PikaIcon icon={ChevronRightIcon} />
       <span className="sr-only">Next slide</span>
     </Button>
   )

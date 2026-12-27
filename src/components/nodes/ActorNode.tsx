@@ -1,7 +1,8 @@
 "use client";
 
 import type { NodeProps } from "@xyflow/react";
-import { Lock } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import { LockCloseIcon } from "@pikaicons/core-free";
 import { NodeHandles } from "@/src/components/nodes/NodeHandles";
 import { ACCENT_META, type LldNode } from "@/src/types/lld";
 
@@ -44,7 +45,7 @@ export function ActorNode({ data, selected }: NodeProps<LldNode>) {
         }}
       >
         <span
-          className="font-mono text-[9px] font-semibold uppercase tracking-wider"
+          className="font-mono text-[11px] font-semibold uppercase tracking-wider"
           style={{ color: accent.hex }}
         >
           «{data.stereotype || "actor"}»
@@ -54,11 +55,11 @@ export function ActorNode({ data, selected }: NodeProps<LldNode>) {
             {data.name || "Actor"}
           </span>
           {data.locked ? (
-            <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
+            <PikaIcon icon={LockCloseIcon} className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
           ) : null}
         </div>
         {data.description ? (
-          <p className="mt-1 line-clamp-2 text-[10.5px] leading-snug text-muted-foreground">
+          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
             {data.description}
           </p>
         ) : null}

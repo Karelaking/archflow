@@ -1,7 +1,8 @@
 "use client";
 
 import type { NodeProps } from "@xyflow/react";
-import { Lock } from "lucide-react";
+import { PikaIcon } from "@pikaicons/react";
+import { LockCloseIcon } from "@pikaicons/core-free";
 import { NodeHandles } from "@/src/components/nodes/NodeHandles";
 import { ACCENT_META, type LldNode } from "@/src/types/lld";
 
@@ -12,10 +13,10 @@ export function StateNode({ data, selected }: NodeProps<LldNode>) {
     <div
       className="group relative min-w-[175px] max-w-[260px] rounded-full border-[1.5px] bg-card p-1 text-foreground shadow-sm transition-shadow"
       style={{
-        borderColor: selected ? accent.hex : accent.border,
+        borderColor: selected ? "var(--brand-purple)" : accent.border,
         boxShadow: selected
-          ? `0 0 0 2px ${accent.border}, 0 8px 20px -8px rgba(0,0,0,0.28)`
-          : "0 2px 10px -4px rgba(0,0,0,0.18)",
+          ? "0 0 0 2px var(--brand-purple-soft)"
+          : "var(--shadow-xs)",
       }}
     >
       <NodeHandles />
@@ -37,16 +38,16 @@ export function StateNode({ data, selected }: NodeProps<LldNode>) {
               {data.name || "State"}
             </span>
             {data.locked ? (
-              <Lock className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
+              <PikaIcon icon={LockCloseIcon} className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" aria-label="Locked" />
             ) : null}
           </div>
           {data.description ? (
-            <div className="truncate text-[10px] text-muted-foreground">
+            <div className="truncate text-[11px] text-muted-foreground">
               {data.description}
             </div>
           ) : (
             <div
-              className="font-mono text-[9px] font-semibold uppercase tracking-wider"
+              className="font-mono text-[11px] font-semibold uppercase tracking-wider"
               style={{ color: accent.hex }}
             >
               {data.stereotype || "state"}

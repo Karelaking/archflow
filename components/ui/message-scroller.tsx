@@ -8,7 +8,8 @@ import {
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { ArrowDownIcon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { ArrowDownIcon } from "@pikaicons/core-free"
 
 function MessageScrollerProvider(
   props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>
@@ -105,7 +106,7 @@ function MessageScrollerButton({
     >
       {children ?? (
         <>
-          <ArrowDownIcon
+          <PikaIcon icon={ArrowDownIcon}
           />
           <span className="sr-only">
             {direction === "end" ? "Scroll to end" : "Scroll to start"}

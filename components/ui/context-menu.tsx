@@ -3,7 +3,8 @@
 import * as React from "react"
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu"
 import { cn } from "cn"
-import { ChevronRightIcon, CheckIcon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { CheckTickCircleIcon, ChevronRightIcon } from "@pikaicons/core-free"
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
@@ -133,7 +134,7 @@ function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto" />
+      <PikaIcon icon={ChevronRightIcon} className="ml-auto" />
     </ContextMenuPrimitive.SubmenuTrigger>
   )
 }
@@ -173,7 +174,7 @@ function ContextMenuCheckboxItem({
     >
       <span className="pointer-events-none absolute right-2">
         <ContextMenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon
+          <PikaIcon icon={CheckTickCircleIcon}
           />
         </ContextMenuPrimitive.CheckboxItemIndicator>
       </span>
@@ -213,7 +214,7 @@ function ContextMenuRadioItem({
     >
       <span className="pointer-events-none absolute right-2">
         <ContextMenuPrimitive.RadioItemIndicator>
-          <CheckIcon
+          <PikaIcon icon={CheckTickCircleIcon}
           />
         </ContextMenuPrimitive.RadioItemIndicator>
       </span>

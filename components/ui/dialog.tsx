@@ -5,7 +5,8 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { XIcon } from "lucide-react"
+import { PikaIcon } from "@pikaicons/react"
+import { MultipleCrossCancelIcon } from "@pikaicons/core-free"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -70,7 +71,7 @@ function DialogContent({
               />
             }
           >
-            <XIcon
+            <PikaIcon icon={MultipleCrossCancelIcon}
             />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>

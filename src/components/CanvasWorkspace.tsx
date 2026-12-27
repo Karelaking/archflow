@@ -1,6 +1,17 @@
 "use client";
 
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  FilterHorizontalIcon,
+  FolderIcon,
+  GridDashboard02Icon,
+  LayerThreeIcon,
+  LayoutGridStackDownIcon,
+  MapIcon,
+  PlusIcon,
+} from "@pikaicons/core-free";
+import {
   Background,
   BackgroundVariant,
   ConnectionMode,
@@ -11,11 +22,21 @@ import {
   useReactFlow,
   type OnSelectionChangeParams,
 } from "@xyflow/react";
-import { Grid3X3, LayoutTemplate, Map as MapIcon, Plus } from "lucide-react";
-import { useCallback, useEffect, useRef, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, type DragEvent } from "react";
+import { AppIcon } from "@/components/icon";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { edgeTypes } from "@/src/components/edges/edgeTypes";
 import { UmlMarkerDefs } from "@/src/components/edges/UmlEdge";
 import { nodeTypes } from "@/src/components/nodes/nodeTypes";
+import { lintDiagram } from "@/src/lib/linter";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
 import {
   ACCENT_META,
@@ -54,12 +75,33 @@ export function CanvasWorkspace({ canvasContainerRef }: CanvasWorkspaceProps) {
   const setGridVariant = useDiagramStore((s) => s.setGridVariant);
   const showMinimap = useDiagramStore((s) => s.showMinimap);
   const toggleMinimap = useDiagramStore((s) => s.toggleMinimap);
+  const leftOpen = useDiagramStore((s) => s.leftOpen);
+  const setLeftOpen = useDiagramStore((s) => s.setLeftOpen);
+  const rightOpen = useDiagramStore((s) => s.rightOpen);
+  const setRightOpen = useDiagramStore((s) => s.setRightOpen);
+  const pastCount = useDiagramStore((s) => s.past.length);
+  const futureCount = useDiagramStore((s) => s.future.length);
+  const undo = useDiagramStore((s) => s.undo);
+  const redo = useDiagramStore((s) => s.redo);
   const focusNodeRequest = useDiagramStore((s) => s.focusNodeRequest);
   const loadTemplate = useDiagramStore((s) => s.loadTemplate);
+  const createFile = useDiagramStore((s) => s.createFile);
+  const createFolder = useDiagramStore((s) => s.createFolder);
+  const setVaultExplorerOpen = useDiagramStore((s) => s.setVaultExplorerOpen);
 
-  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
-  const nodes = activePage.nodes;
-  const edges = activePage.edges;
+  const activePage = pages.find((p) => p.id === activePageId) ?? null;
+  const nodes = activePage?.nodes ?? [];
+  const edges = activePage?.edges ?? [];
+
+  const issueCount = useMemo(
+    () =>
+      activePage
+        ? lintDiagram(activePage.nodes, activePage.edges).filter(
+            (d) => d.severity === "error" || d.severity === "warning"
+          ).length
+        : 0,
+    [activePage]
+  );
 
   // Center viewport when a diagnostic or command requests node focus
   useEffect(() => {
@@ -72,7 +114,7 @@ export function CanvasWorkspace({ canvasContainerRef }: CanvasWorkspaceProps) {
     setCenter(cx, cy, { zoom: 1.05, duration: 350 });
   }, [focusNodeRequest, getNode, setCenter]);
 
-  // Fit view softly when switching pages with content
+  // Fit view softly when switching files
   const prevPageIdRef = useRef(activePageId);
   useEffect(() => {
     if (prevPageIdRef.current !== activePageId) {
@@ -117,6 +159,48 @@ export function CanvasWorkspace({ canvasContainerRef }: CanvasWorkspaceProps) {
     pushHistory();
   }, [pushHistory]);
 
+  if (!activePage) {
+    return (
+      <div
+        ref={canvasContainerRef}
+        className="flex h-full w-full flex-1 flex-col items-center justify-center bg-canvas p-6 text-center"
+      >
+        <div className="flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8">
+          <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-surface text-muted-foreground">
+            <AppIcon icon={FolderIcon} size={20} />
+          </div>
+          <h2 className="font-heading text-lg font-semibold text-foreground">
+            No file open
+          </h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Create a diagram file directly in the vault root or organize designs inside folders.
+          </p>
+          <div className="mt-1 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => createFile("Untitled Diagram", null)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              <AppIcon icon={PlusIcon} size={14} />
+              New file
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                createFolder("System Designs", null);
+                setVaultExplorerOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              <AppIcon icon={FolderIcon} size={14} className="text-muted-foreground" />
+              New folder
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const bgVariant =
     gridVariant === "lines"
       ? BackgroundVariant.Lines
@@ -127,7 +211,7 @@ export function CanvasWorkspace({ canvasContainerRef }: CanvasWorkspaceProps) {
   return (
     <div
       ref={canvasContainerRef}
-      className="relative h-full w-full flex-1 bg-background"
+      className="relative h-full w-full flex-1 bg-canvas"
     >
       <UmlMarkerDefs />
 
@@ -158,7 +242,7 @@ export function CanvasWorkspace({ canvasContainerRef }: CanvasWorkspaceProps) {
           <Background
             variant={bgVariant}
             gap={gridVariant === "dots" ? 20 : 24}
-            size={gridVariant === "dots" ? 1.3 : 1}
+            size={gridVariant === "dots" ? 1.2 : 1}
             color="var(--grid)"
           />
         ) : null}
@@ -177,82 +261,165 @@ export function CanvasWorkspace({ canvasContainerRef }: CanvasWorkspaceProps) {
             className="af-flow-minimap"
             nodeColor={(n) => {
               const accent = (n as LldNode).data?.accent as AccentColor | undefined;
-              return (accent && ACCENT_META[accent]?.hex) || "#6366f1";
+              return (accent && ACCENT_META[accent]?.hex) || "var(--pill-purple-fg)";
             }}
             maskColor="var(--minimap-mask)"
           />
         ) : null}
 
-        {/* Floating bottom-center grid & minimap strip */}
+        {/* Slim centered floating pill dock */}
         <Panel position="bottom-center" className="mb-3">
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-surface/95 p-1 shadow-sm backdrop-blur">
-            <Grid3X3 className="ml-1.5 mr-0.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            {GRID_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setGridVariant(opt.id)}
-                className={`rounded px-2 py-1 text-[11px] font-medium transition-colors ${
-                  gridVariant === opt.id
-                    ? "bg-primary-soft text-primary"
-                    : "text-foreground-secondary hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div
+            role="toolbar"
+            aria-label="Canvas quick tools"
+            className="macos-glass flex items-center gap-0.5 rounded-full p-1"
+          >
+            <button
+              type="button"
+              onClick={() => setLeftOpen(!leftOpen)}
+              aria-pressed={leftOpen}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors ${
+                leftOpen
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground hover:bg-accent"
+              }`}
+            >
+              <AppIcon icon={LayerThreeIcon} size={13} />
+              <span>Elements</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setRightOpen(!rightOpen)}
+              aria-pressed={rightOpen}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium transition-colors ${
+                rightOpen
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground hover:bg-accent"
+              }`}
+            >
+              <AppIcon icon={FilterHorizontalIcon} size={13} />
+              <span>Inspector</span>
+              {issueCount > 0 ? (
+                <span
+                  className={`rounded-full px-1.5 font-mono text-[11px] tabular-nums ${
+                    rightOpen
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-warning/15 text-warning"
+                  }`}
+                >
+                  {issueCount}
+                </span>
+              ) : null}
+            </button>
+
             <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={undo}
+              disabled={pastCount === 0}
+              aria-label="Undo"
+              title="Undo (Ctrl/Cmd+Z)"
+              className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            >
+              <AppIcon icon={ArrowLeftIcon} size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={futureCount === 0}
+              aria-label="Redo"
+              title="Redo (Ctrl/Cmd+Shift+Z)"
+              className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            >
+              <AppIcon icon={ArrowRightIcon} size={13} />
+            </button>
+
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Canvas grid style"
+                    title="Grid style"
+                    className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  />
+                }
+              >
+                <AppIcon icon={GridDashboard02Icon} size={13} />
+                <span className="hidden capitalize sm:inline">{gridVariant}</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="center" className="min-w-32">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Grid</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={gridVariant}
+                    onValueChange={(v) => setGridVariant(v as GridVariant)}
+                  >
+                    {GRID_OPTIONS.map((opt) => (
+                      <DropdownMenuRadioItem key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <button
               type="button"
               onClick={toggleMinimap}
-              title="Toggle minimap"
               aria-pressed={showMinimap}
-              className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+              aria-label="Toggle minimap"
+              title="Toggle minimap"
+              className={`inline-flex size-7 items-center justify-center rounded-full transition-colors ${
                 showMinimap
-                  ? "bg-primary-soft text-primary"
-                  : "text-foreground-secondary hover:bg-accent hover:text-foreground"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              <MapIcon className="h-3.5 w-3.5" />
-              Map
+              <AppIcon icon={MapIcon} size={13} />
             </button>
           </div>
         </Panel>
 
         {/* Empty canvas starter */}
         {nodes.length === 0 ? (
-          <Panel position="top-center" className="mt-24">
-            <div className="flex max-w-md flex-col items-center rounded-xl border border-border bg-surface/95 p-6 text-center shadow-lg backdrop-blur">
-              <h2 className="text-sm font-semibold text-foreground">
+          <Panel position="top-center" className="mt-20">
+            <div className="flex max-w-md flex-col items-center rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+              <h2 className="font-heading text-base font-semibold text-foreground">
                 Start your Low-Level Design
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-foreground-secondary">
-                Drag any UML class, interface, enum, or DB table from the left
-                palette onto the infinite canvas, or load a starter template.
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Open Elements to drag UML classes, interfaces, enums, or database tables
+                onto the canvas, or load a starter template.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => addNode("class", { x: 240, y: 160 })}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Class
+                  <AppIcon icon={PlusIcon} size={13} />
+                  Add class
                 </button>
                 <button
                   type="button"
                   onClick={() => loadTemplate("parking-lot", "replace")}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
                 >
-                  <LayoutTemplate className="h-3.5 w-3.5" />
+                  <AppIcon icon={LayoutGridStackDownIcon} size={13} className="text-muted-foreground" />
                   Parking Lot LLD
                 </button>
                 <button
                   type="button"
                   onClick={() => loadTemplate("ecommerce-er", "replace")}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
                 >
-                  <LayoutTemplate className="h-3.5 w-3.5" />
+                  <AppIcon icon={LayoutGridStackDownIcon} size={13} className="text-muted-foreground" />
                   ER Schema
                 </button>
               </div>

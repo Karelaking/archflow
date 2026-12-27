@@ -9,10 +9,17 @@ import { ImportDialog } from "@/src/components/ImportDialog";
 import { LeftPalette } from "@/src/components/LeftPalette";
 import { RightInspector } from "@/src/components/RightInspector";
 import { TopBar } from "@/src/components/TopBar";
+import { VaultExplorer } from "@/src/components/VaultExplorer";
+import { VaultOnboarding } from "@/src/components/VaultOnboarding";
 import { useDiagramStore } from "@/src/store/useDiagramStore";
 
 export function ArchFlowStudio() {
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const hydrated = useDiagramStore((s) => s.hydrated);
+  const vaults = useDiagramStore((s) => s.vaults);
+  const vaultModalOpen = useDiagramStore((s) => s.vaultModalOpen);
+  const setVaultModalOpen = useDiagramStore((s) => s.setVaultModalOpen);
 
   const hydrate = useDiagramStore((s) => s.hydrate);
   const undo = useDiagramStore((s) => s.undo);
@@ -67,12 +74,25 @@ export function ArchFlowStudio() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [copySelectedNode, duplicateSelectedNode, pasteClipboardNode, redo, setCommandOpen, undo]);
 
+  if (!hydrated) {
+    return (
+      <div className="flex h-dvh w-full items-center justify-center bg-background text-sm text-muted-foreground">
+        Loading workspace…
+      </div>
+    );
+  }
+
+  if (vaults.length === 0) {
+    return <VaultOnboarding mode="onboarding" />;
+  }
+
   return (
     <ReactFlowProvider>
       <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
         <TopBar canvasContainerRef={canvasContainerRef} />
 
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <VaultExplorer />
           <LeftPalette />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <CanvasWorkspace canvasContainerRef={canvasContainerRef} />
@@ -83,6 +103,12 @@ export function ArchFlowStudio() {
 
         <CommandPalette />
         <ImportDialog />
+        {vaultModalOpen ? (
+          <VaultOnboarding
+            mode={vaultModalOpen}
+            onClose={() => setVaultModalOpen(null)}
+          />
+        ) : null}
       </div>
     </ReactFlowProvider>
   );
