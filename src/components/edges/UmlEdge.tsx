@@ -45,7 +45,7 @@ export function UmlMarkerDefs() {
         >
           <path
             d="M 1 1 L 13 7 L 1 13 Z"
-            fill="var(--background)"
+            fill="var(--canvas)"
             stroke="var(--edge)"
             strokeWidth="1.5"
             strokeLinejoin="round"
@@ -64,7 +64,7 @@ export function UmlMarkerDefs() {
             d="M 2 1.5 L 11 6 L 2 10.5"
             fill="none"
             stroke="var(--edge)"
-            strokeWidth="1.6"
+            strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -80,7 +80,7 @@ export function UmlMarkerDefs() {
         >
           <path
             d="M 1 6 L 9 1 L 17 6 L 9 11 Z"
-            fill="var(--background)"
+            fill="var(--canvas)"
             stroke="var(--edge)"
             strokeWidth="1.5"
             strokeLinejoin="round"
@@ -139,9 +139,8 @@ export function UmlEdge({
           });
 
   const markerEnd = markerForRelation(relation);
-  const stroke = selected ? "var(--primary)" : "var(--edge)";
+  const stroke = selected ? "var(--brand-purple)" : "var(--edge)";
 
-  // Position cardinality labels slightly off endpoints
   const srcLabelX = sourceX + (targetX - sourceX) * 0.14;
   const srcLabelY = sourceY + (targetY - sourceY) * 0.14 - 12;
   const tgtLabelX = sourceX + (targetX - sourceX) * 0.86;
@@ -156,7 +155,7 @@ export function UmlEdge({
         interactionWidth={18}
         style={{
           stroke,
-          strokeWidth: selected ? 2.2 : 1.6,
+          strokeWidth: selected ? 2 : 1.5,
           strokeDasharray: meta.dashed ? "6 4" : undefined,
         }}
         className={data?.animated ? "af-edge-animated" : undefined}
@@ -168,7 +167,7 @@ export function UmlEdge({
             style={{
               transform: `translate(-50%, -50%) translate(${srcLabelX}px,${srcLabelY}px)`,
             }}
-            className="nodrag nopan pointer-events-none absolute rounded bg-background/90 px-1 font-mono text-[10px] font-semibold text-foreground-secondary"
+            className="nodrag nopan pointer-events-none absolute rounded-md bg-canvas/90 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
           >
             {data.sourceCardinality}
           </div>
@@ -179,7 +178,7 @@ export function UmlEdge({
             style={{
               transform: `translate(-50%, -50%) translate(${tgtLabelX}px,${tgtLabelY}px)`,
             }}
-            className="nodrag nopan pointer-events-none absolute rounded bg-background/90 px-1 font-mono text-[10px] font-semibold text-foreground-secondary"
+            className="nodrag nopan pointer-events-none absolute rounded-md bg-canvas/90 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-muted-foreground"
           >
             {data.targetCardinality}
           </div>
@@ -190,10 +189,10 @@ export function UmlEdge({
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             }}
-            className={`nodrag nopan pointer-events-none absolute rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
+            className={`nodrag nopan pointer-events-none absolute rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
               selected
-                ? "border-primary bg-card text-primary"
-                : "border-border bg-surface text-foreground-secondary"
+                ? "border-brand-purple bg-brand-purple-soft text-brand-purple"
+                : "border-border bg-card text-muted-foreground"
             }`}
           >
             {data.label}

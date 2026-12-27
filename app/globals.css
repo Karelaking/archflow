@@ -5,133 +5,54 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Semantic tokens: :root is light, .dark overrides the same tokens.
-   ArchFlow-specific roles (surface, canvas, grid, edge, foreground-secondary,
-   primary-soft, ...) follow the same convention and are exposed in @theme inline. */
-:root {
-  --radius: 0.625rem;
-
-  --background: #f6f7fa;
-  --foreground: #101421;
-  --card: #ffffff;
-  --card-foreground: #101421;
-  --popover: #ffffff;
-  --popover-foreground: #101421;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --primary-soft: rgba(79, 70, 229, 0.1);
-  --secondary: #eef0f6;
-  --secondary-foreground: #101421;
-  --muted: #eef0f6;
-  --muted-foreground: #666f86;
-  --accent: #f0f2f7;
-  --accent-foreground: #101421;
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: #047857;
-  --success-soft: rgba(4, 120, 87, 0.1);
-  --success-border: rgba(4, 120, 87, 0.3);
-  --border: #dde1ec;
-  --input: #dde1ec;
-  --ring: #4f46e5;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-
-  --canvas: var(--background);
-  --surface: #ffffff;
-  --surface-elevated: #eef0f6;
-  --foreground-secondary: #475069;
-  --border-subtle: #eef0f6;
-  --grid: #d4d9e6;
-  --edge: #525d77;
-  --minimap-mask: rgba(246, 247, 250, 0.72);
-  --scrollbar-thumb: #b4bccf;
-  --scrollbar-track: transparent;
-
-  --sidebar: var(--surface);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
-}
-
-.dark {
-  --background: #0c0e14;
-  --foreground: #e8ebf3;
-  --card: #181c28;
-  --card-foreground: #e8ebf3;
-  --popover: #181c28;
-  --popover-foreground: #e8ebf3;
-  --primary: #818cf8;
-  --primary-foreground: #0c0e14;
-  --primary-soft: rgba(129, 140, 248, 0.15);
-  --secondary: #1e2333;
-  --secondary-foreground: #e8ebf3;
-  --muted: #1f2435;
-  --muted-foreground: #7b86a0;
-  --accent: #1f2435;
-  --accent-foreground: #e8ebf3;
-  --destructive: oklch(0.704 0.191 22.216);
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.12);
-  --success-border: rgba(52, 211, 153, 0.3);
-  --border: #272d40;
-  --input: #272d40;
-  --ring: #818cf8;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-
-  --canvas: var(--background);
-  --surface: #131620;
-  --surface-elevated: #1e2333;
-  --foreground-secondary: #a4aec4;
-  --border-subtle: #1f2435;
-  --grid: #23283b;
-  --edge: #7d89a8;
-  --minimap-mask: rgba(12, 14, 20, 0.72);
-  --scrollbar-thumb: #394159;
-}
-
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-display), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+
+  --color-brand-purple: var(--brand-purple);
+  --color-brand-purple-muted: var(--brand-purple-muted);
+  --color-brand-purple-foreground: var(--brand-purple-foreground);
+  --color-brand-purple-soft: var(--brand-purple-soft);
+
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --color-success-border: var(--success-border);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
   --color-border: var(--border);
+  --color-rail: var(--rail);
+  --color-rail-intersection: var(--rail-intersection);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -141,11 +62,8 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  /* Canvas & diagram semantic aliases derived strictly from Threadboard tokens */
   --color-canvas: var(--canvas);
-  --color-surface: var(--surface);
-  --color-surface-elevated: var(--surface-elevated);
-  --color-foreground-secondary: var(--foreground-secondary);
-  --color-border-subtle: var(--border-subtle);
   --color-grid: var(--grid);
   --color-edge: var(--edge);
   --color-minimap-mask: var(--minimap-mask);
@@ -161,7 +79,320 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Native dialog scroll containment & backdrop */
+@theme {
+  --shadow-xs: 0 1px 2px oklch(0.2 0.004 90 / 0.05);
+  --shadow-sm: 0 1px 2px oklch(0.2 0.004 90 / 0.04);
+  --shadow-md: 0 4px 14px oklch(0.2 0.004 90 / 0.06), 0 1px 3px oklch(0.2 0.004 90 / 0.04);
+  --shadow-lg: 0 12px 30px oklch(0.2 0.004 90 / 0.08), 0 2px 6px oklch(0.2 0.004 90 / 0.04);
+}
+
+/* Light mode (:root) — Single source of truth */
+:root {
+  color-scheme: light dark;
+  --container-bounded: 84rem;
+  --container-narrow: 50rem;
+  --header-height: 2.75rem;
+  --gutter-x: clamp(1.25rem, 3.5vw, 2.5rem);
+  --section-y: clamp(4rem, 7vw, 6.5rem);
+  --section-y-compact: clamp(2rem, 3.5vw, 3rem);
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.24 0.004 80);
+  --surface: oklch(0.968 0.002 90);
+  --surface-foreground: oklch(0.24 0.004 80);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.004 80);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.215 0.005 280);
+
+  --primary: oklch(0.225 0.005 280);
+  --primary-foreground: oklch(0.99 0.001 90);
+  --secondary: oklch(0.905 0.004 285);
+  --secondary-foreground: oklch(0.225 0.005 280);
+  --muted: oklch(0.91 0.004 285);
+  --muted-foreground: oklch(0.415 0.006 280);
+  --accent: oklch(0.92 0.005 285);
+  --accent-foreground: oklch(0.215 0.005 280);
+
+  --brand-purple: oklch(0.47 0.2 290);
+  --brand-purple-muted: oklch(0.64 0.12 290);
+  --brand-purple-foreground: oklch(0.99 0.001 90);
+  --brand-purple-soft: color-mix(in oklab, var(--brand-purple) 11%, transparent);
+
+  --ink-figure: oklch(0.22 0.005 280);
+  --paper-figure: oklch(0.99 0.001 90);
+
+  --destructive: oklch(0.56 0.21 27);
+  --destructive-foreground: oklch(0.99 0.001 90);
+  --success: oklch(0.52 0.14 150);
+  --success-foreground: oklch(0.99 0.001 90);
+  --warning: oklch(0.68 0.14 75);
+  --warning-foreground: oklch(0.215 0.005 280);
+
+  --border: oklch(0.855 0.005 285);
+  --rail: oklch(0.835 0.006 285);
+  --rail-intersection: oklch(0.68 0.008 285);
+  --input: oklch(0.81 0.005 285);
+  --ring: var(--brand-purple);
+
+  --chart-1: var(--brand-purple);
+  --chart-2: oklch(0.56 0.008 90);
+  --chart-3: oklch(0.44 0.006 90);
+  --chart-4: oklch(0.72 0.006 90);
+  --chart-5: oklch(0.35 0.005 90);
+
+  --sidebar: oklch(0.974 0.002 90);
+  --sidebar-foreground: oklch(0.225 0.005 90);
+  --sidebar-primary: var(--brand-purple);
+  --sidebar-primary-foreground: var(--brand-purple-foreground);
+  --sidebar-accent: oklch(0.948 0.003 90);
+  --sidebar-accent-foreground: oklch(0.225 0.005 90);
+  --sidebar-border: oklch(0.905 0.003 90);
+  --sidebar-ring: var(--brand-purple);
+
+  --scrollbar-thumb: oklch(0.74 0.004 90);
+  --scrollbar-track: oklch(0.965 0.002 90);
+
+  /* Canvas & diagram tokens */
+  --canvas: var(--surface);
+  --grid: oklch(0.82 0.005 285);
+  --edge: oklch(0.47 0.006 280);
+  --minimap-mask: color-mix(in oklab, var(--surface) 76%, transparent);
+
+  /* Notion-style semantic pill / tag / event palette (Light) */
+  --pill-default-fg: oklch(0.32 0.006 280);
+  --pill-default-bg: oklch(0.955 0.004 280);
+  --pill-gray-fg: #6b6a67;
+  --pill-gray-bg: #f1f1ef;
+  --pill-brown-fg: #8f5c45;
+  --pill-brown-bg: #f4eeee;
+  --pill-orange-fg: #c96209;
+  --pill-orange-bg: #fbecdd;
+  --pill-yellow-fg: #b07c1a;
+  --pill-yellow-bg: #fbf3db;
+  --pill-green-fg: #2f7a53;
+  --pill-green-bg: #eaf3ec;
+  --pill-blue-fg: #276fa0;
+  --pill-blue-bg: #e5f2fa;
+  --pill-purple-fg: #7c4da8;
+  --pill-purple-bg: #f4eefb;
+  --pill-pink-fg: #b5407b;
+  --pill-pink-bg: #faeff5;
+  --pill-red-fg: #c93b37;
+  --pill-red-bg: #fdebec;
+}
+
+/* Dark mode (.dark) */
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.213 0 0);
+  --foreground: oklch(0.915 0 0);
+  --surface: oklch(0.264 0 0);
+  --surface-foreground: oklch(0.915 0 0);
+  --card: oklch(0.252 0 0);
+  --card-foreground: oklch(0.915 0 0);
+  --popover: oklch(0.275 0 0);
+  --popover-foreground: oklch(0.925 0 0);
+
+  --primary: oklch(0.91 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --secondary: oklch(0.275 0 0);
+  --secondary-foreground: oklch(0.91 0 0);
+  --muted: oklch(0.268 0 0);
+  --muted-foreground: oklch(0.665 0 0);
+  --accent: oklch(0.295 0 0);
+  --accent-foreground: oklch(0.93 0 0);
+
+  --brand-purple: oklch(0.76 0.15 290);
+  --brand-purple-muted: oklch(0.58 0.09 290);
+  --brand-purple-foreground: oklch(0.175 0.006 290);
+  --brand-purple-soft: color-mix(in oklab, var(--brand-purple) 14%, transparent);
+
+  --ink-figure: oklch(0.19 0.005 280);
+  --paper-figure: oklch(0.92 0.004 90);
+
+  --destructive: oklch(0.69 0.18 22);
+  --destructive-foreground: oklch(0.96 0.003 90);
+  --success: oklch(0.68 0.14 150);
+  --success-foreground: oklch(0.175 0.003 260);
+  --warning: oklch(0.78 0.14 75);
+  --warning-foreground: oklch(0.175 0.003 260);
+
+  --border: oklch(1 0 0 / 8%);
+  --rail: oklch(1 0 0 / 8%);
+  --rail-intersection: oklch(1 0 0 / 20%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: var(--brand-purple);
+
+  --chart-1: var(--brand-purple);
+  --chart-2: oklch(0.68 0.004 90);
+  --chart-3: oklch(0.54 0.004 260);
+  --chart-4: oklch(0.42 0.004 260);
+  --chart-5: oklch(0.82 0.003 90);
+
+  --sidebar: oklch(0.244 0 0);
+  --sidebar-foreground: oklch(0.89 0 0);
+  --sidebar-primary: var(--brand-purple);
+  --sidebar-primary-foreground: var(--brand-purple-foreground);
+  --sidebar-accent: oklch(0.293 0 0);
+  --sidebar-accent-foreground: oklch(0.94 0 0);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: var(--brand-purple);
+
+  --scrollbar-thumb: oklch(0.39 0 0);
+  --scrollbar-track: oklch(0.213 0 0);
+
+  /* Canvas & diagram tokens */
+  --canvas: var(--background);
+  --grid: oklch(1 0 0 / 11%);
+  --edge: oklch(0.64 0 0);
+  --minimap-mask: color-mix(in oklab, var(--background) 78%, transparent);
+
+  /* Notion-style semantic pill / tag / event palette (Dark) */
+  --pill-default-fg: oklch(0.84 0.006 280);
+  --pill-default-bg: oklch(0.27 0.006 280);
+  --pill-gray-fg: #a5a5a2;
+  --pill-gray-bg: #2f2f2e;
+  --pill-brown-fg: #c8927b;
+  --pill-brown-bg: #422d24;
+  --pill-orange-fg: #e08d4f;
+  --pill-orange-bg: #50331e;
+  --pill-yellow-fg: #dfb156;
+  --pill-yellow-bg: #4b3a20;
+  --pill-green-fg: #61b888;
+  --pill-green-bg: #1e372b;
+  --pill-blue-fg: #6aa2e0;
+  --pill-blue-bg: #163348;
+  --pill-purple-fg: #b484e4;
+  --pill-purple-bg: #342544;
+  --pill-pink-fg: #df6ba6;
+  --pill-pink-bg: #472536;
+  --pill-red-fg: #ec6c69;
+  --pill-red-bg: #4a2623;
+}
+
+/* Typography & surface utilities */
+@layer utilities {
+  .type-display {
+    font-family: var(--font-heading);
+    font-size: clamp(2.55rem, 1.35rem + 4.1vw, 5rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 640px) {
+    .type-display {
+      line-height: 1.12;
+    }
+  }
+
+  .type-heading {
+    font-family: var(--font-heading);
+    font-size: clamp(1.375rem, 1rem + 1.5vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .type-subheading {
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  .type-body {
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 65ch;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  .type-body-sm {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .type-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .macos-glass {
+    background-color: color-mix(in oklab, var(--card) 82%, transparent);
+    border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.55), var(--shadow-md);
+  }
+
+  .dark .macos-glass {
+    background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+    border-color: oklch(1 0 0 / 11%);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), var(--shadow-lg);
+  }
+
+  .content-auto-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 44px;
+  }
+
+  .w-76 {
+    width: 19rem;
+  }
+
+  /* Clean hidden-scrollbar utility with subtle scroll-driven edge-fade mask */
+  .af-scroll-hidden {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .af-scroll-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-fade-mask {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 12px,
+      #000 calc(100% - 12px),
+      transparent 100%
+    );
+  }
+}
+
+/* View Transitions API directional circular theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-circle-reveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-circle-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-tx, 50%) var(--theme-ty, 50%));
+  }
+  to {
+    clip-path: circle(var(--theme-tr, 150vmax) at var(--theme-tx, 50%) var(--theme-ty, 50%));
+  }
+}
+
+/* Native dialog scroll containment & calm backdrop */
 dialog.af-modal:modal {
   overscroll-behavior: contain;
 }
@@ -169,30 +400,18 @@ dialog.af-modal:modal {
 dialog.af-modal::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(6, 8, 15, 0.56);
+  background: oklch(0.14 0 0 / 0.46);
   backdrop-filter: blur(4px);
 }
 
-/* Native popover placement */
-.af-popover:popover-open {
-  position: fixed;
-  inset: auto;
-  top: 52px;
-  right: 12px;
-  margin: 0;
-}
-
-/* Standardized scrollbar theming with legacy WebKit fallback */
+/* Subtle themed scrollbars */
 .af-scroll {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 
 @supports not (scrollbar-color: auto) {
-  .af-scroll {
-    scrollbar-width: auto;
-  }
-
   .af-scroll::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -208,20 +427,25 @@ dialog.af-modal::backdrop {
   }
 }
 
-/* React Flow theme integration */
+/* React Flow — calm flat matte Threadboard integration */
 .archflow-canvas .react-flow__controls {
-  box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-sm);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 9999px;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
 }
 
 .archflow-canvas .react-flow__controls-button {
-  background: var(--surface);
+  background: transparent;
+  border: none;
   border-bottom: 1px solid var(--border);
-  fill: var(--foreground-secondary);
-  color: var(--foreground-secondary);
+  fill: var(--muted-foreground);
+  color: var(--muted-foreground);
+  width: 32px;
+  height: 32px;
 }
 
 .archflow-canvas .react-flow__controls-button:hover {
@@ -235,15 +459,16 @@ dialog.af-modal::backdrop {
 }
 
 .archflow-canvas .react-flow__minimap {
-  background: var(--surface);
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
 .archflow-canvas .react-flow__selection {
-  background: var(--primary-soft);
-  border: 1px solid var(--primary);
+  background: var(--brand-purple-soft);
+  border: 1px solid var(--brand-purple);
 }
 
 .af-edge-animated {
@@ -257,32 +482,104 @@ dialog.af-modal::backdrop {
   }
 }
 
-/* Allow width utilities like w-76 consistently */
-@layer utilities {
-  .w-76 {
-    width: 19rem;
-  }
-}
-
+/* Base layer: Typography, focus rings, selection, accessibility */
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border;
   }
 
   html {
     @apply font-sans;
+    overflow-x: clip;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    accent-color: var(--brand-purple);
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    overflow-x: clip;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   ::selection {
-    background: var(--primary-soft);
+    background: var(--brand-purple-soft);
     color: var(--foreground);
   }
 
   :focus-visible {
-    caret-color: var(--primary);
+    outline: 2px solid var(--brand-purple);
+    outline-offset: 2px;
+    caret-color: var(--brand-purple);
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--brand-purple);
+  }
+
+  [role="dialog"],
+  [role="listbox"],
+  [data-slot="sheet-content"],
+  [data-slot="dialog-content"],
+  [data-slot="dropdown-menu-content"] {
+    overscroll-behavior: contain;
+  }
+}
+
+/* Comfortable touch targets on coarse pointers */
+@media (pointer: coarse) {
+  button,
+  [role="menuitem"],
+  [role="option"] {
+    min-height: 40px;
+  }
+}
+
+/* Reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-new(root),
+  ::view-transition-old(root) {
+    animation: none !important;
+  }
+}
+
+/* Forced colors / Windows High Contrast fallbacks */
+@media (forced-colors: active) {
+  html,
+  body,
+  .macos-glass {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  mark {
+    background: Highlight;
+    color: HighlightText;
+    border: 1px solid HighlightText;
   }
 }

@@ -69,10 +69,10 @@ export function ArchFlowStudio() {
 
   return (
     <ReactFlowProvider>
-      <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background text-foreground">
+      <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
         <TopBar canvasContainerRef={canvasContainerRef} />
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <LeftPalette />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <CanvasWorkspace canvasContainerRef={canvasContainerRef} />
