@@ -44,7 +44,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^20",
     "@types/react": "^19",
