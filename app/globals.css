@@ -1,26 +1,288 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* Semantic tokens: :root is light, .dark overrides the same tokens.
+   ArchFlow-specific roles (surface, canvas, grid, edge, foreground-secondary,
+   primary-soft, ...) follow the same convention and are exposed in @theme inline. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.625rem;
+
+  --background: #f6f7fa;
+  --foreground: #101421;
+  --card: #ffffff;
+  --card-foreground: #101421;
+  --popover: #ffffff;
+  --popover-foreground: #101421;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --primary-soft: rgba(79, 70, 229, 0.1);
+  --secondary: #eef0f6;
+  --secondary-foreground: #101421;
+  --muted: #eef0f6;
+  --muted-foreground: #666f86;
+  --accent: #f0f2f7;
+  --accent-foreground: #101421;
+  --destructive: oklch(0.577 0.245 27.325);
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.1);
+  --success-border: rgba(4, 120, 87, 0.3);
+  --border: #dde1ec;
+  --input: #dde1ec;
+  --ring: #4f46e5;
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+
+  --canvas: var(--background);
+  --surface: #ffffff;
+  --surface-elevated: #eef0f6;
+  --foreground-secondary: #475069;
+  --border-subtle: #eef0f6;
+  --grid: #d4d9e6;
+  --edge: #525d77;
+  --minimap-mask: rgba(246, 247, 250, 0.72);
+  --scrollbar-thumb: #b4bccf;
+  --scrollbar-track: transparent;
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --background: #0c0e14;
+  --foreground: #e8ebf3;
+  --card: #181c28;
+  --card-foreground: #e8ebf3;
+  --popover: #181c28;
+  --popover-foreground: #e8ebf3;
+  --primary: #818cf8;
+  --primary-foreground: #0c0e14;
+  --primary-soft: rgba(129, 140, 248, 0.15);
+  --secondary: #1e2333;
+  --secondary-foreground: #e8ebf3;
+  --muted: #1f2435;
+  --muted-foreground: #7b86a0;
+  --accent: #1f2435;
+  --accent-foreground: #e8ebf3;
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --success-border: rgba(52, 211, 153, 0.3);
+  --border: #272d40;
+  --input: #272d40;
+  --ring: #818cf8;
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+
+  --canvas: var(--background);
+  --surface: #131620;
+  --surface-elevated: #1e2333;
+  --foreground-secondary: #a4aec4;
+  --border-subtle: #1f2435;
+  --grid: #23283b;
+  --edge: #7d89a8;
+  --minimap-mask: rgba(12, 14, 20, 0.72);
+  --scrollbar-thumb: #394159;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-border-subtle: var(--border-subtle);
+  --color-grid: var(--grid);
+  --color-edge: var(--edge);
+  --color-minimap-mask: var(--minimap-mask);
+  --color-scrollbar-thumb: var(--scrollbar-thumb);
+  --color-scrollbar-track: var(--scrollbar-track);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Native dialog scroll containment & backdrop */
+dialog.af-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.af-modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(6, 8, 15, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+/* Native popover placement */
+.af-popover:popover-open {
+  position: fixed;
+  inset: auto;
+  top: 52px;
+  right: 12px;
+  margin: 0;
+}
+
+/* Standardized scrollbar theming with legacy WebKit fallback */
+.af-scroll {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .af-scroll {
+    scrollbar-width: auto;
+  }
+
+  .af-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .af-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  .af-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
   }
 }
 
-body {
-  background: var(--background);
+/* React Flow theme integration */
+.archflow-canvas .react-flow__controls {
+  box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.archflow-canvas .react-flow__controls-button {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  fill: var(--foreground-secondary);
+  color: var(--foreground-secondary);
+}
+
+.archflow-canvas .react-flow__controls-button:hover {
+  background: var(--accent);
+  fill: var(--foreground);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+.archflow-canvas .react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.archflow-canvas .react-flow__minimap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.archflow-canvas .react-flow__selection {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+}
+
+.af-edge-animated {
+  stroke-dasharray: 6 4 !important;
+  animation: af-dash 0.7s linear infinite;
+}
+
+@keyframes af-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* Allow width utilities like w-76 consistently */
+@layer utilities {
+  .w-76 {
+    width: 19rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    caret-color: var(--primary);
+  }
 }
