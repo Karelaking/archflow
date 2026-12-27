@@ -182,7 +182,7 @@ $owner.Dispose()
             });
         }
         let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        return Ok(if path.is_empty() { None } else { Some(path) });
+        Ok(if path.is_empty() { None } else { Some(path) })
     }
 
     #[cfg(target_os = "macos")]
@@ -198,13 +198,17 @@ $owner.Dispose()
             return Ok(None);
         }
         let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        return Ok(if path.is_empty() { None } else { Some(path) });
+        Ok(if path.is_empty() { None } else { Some(path) })
     }
 
     #[cfg(target_os = "linux")]
     {
         if let Ok(output) = Command::new("zenity")
-            .args(["--file-selection", "--directory", "--title=Select ArchFlow Vault Folder"])
+            .args([
+                "--file-selection",
+                "--directory",
+                "--title=Select ArchFlow Vault Folder",
+            ])
             .output()
         {
             if output.status.success() {
@@ -216,15 +220,19 @@ $owner.Dispose()
                 return Ok(None);
             }
         }
-        if let Ok(output) = Command::new("kdialog")
-            .args(["--getexistingdirectory", "--title", "Select ArchFlow Vault Folder"])
+        if let Some(output) = Command::new("kdialog")
+            .args([
+                "--getexistingdirectory",
+                "--title",
+                "Select ArchFlow Vault Folder",
+            ])
             .output()
+            .ok()
+            .filter(|o| o.status.success())
         {
-            if output.status.success() {
-                let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
-                if !path.is_empty() {
-                    return Ok(Some(path));
-                }
+            let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            if !path.is_empty() {
+                return Ok(Some(path));
             }
         }
         Ok(None)
@@ -242,12 +250,11 @@ fn load_vault_registry(app: tauri::AppHandle) -> Result<VaultRegistry, String> {
         });
     }
     let content = fs::read_to_string(&path).map_err(|e| format!("Read registry error: {e}"))?;
-    let parsed: VaultRegistry = serde_json::from_str(&content)
-        .unwrap_or(VaultRegistry {
-            schema_version: 1,
-            vaults: Vec::new(),
-            active_vault_id: None,
-        });
+    let parsed: VaultRegistry = serde_json::from_str(&content).unwrap_or(VaultRegistry {
+        schema_version: 1,
+        vaults: Vec::new(),
+        active_vault_id: None,
+    });
     Ok(parsed)
 }
 
@@ -305,19 +312,18 @@ fn open_vault(path: String) -> Result<VaultEntry, String> {
     let meta_path = meta_dir.join("vault.json");
     let now = now_iso_millis();
 
-    if meta_path.exists() {
-        if let Ok(raw) = fs::read_to_string(&meta_path) {
-            if let Ok(meta) = serde_json::from_str::<VaultMetaFile>(&raw) {
-                return Ok(VaultEntry {
-                    id: meta.id,
-                    name: meta.name,
-                    path: vault_dir.to_string_lossy().to_string(),
-                    created_at: meta.created_at,
-                    updated_at: now,
-                    storage_kind: "tauri-fs".to_string(),
-                });
-            }
-        }
+    if let Some(meta) = fs::read_to_string(&meta_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<VaultMetaFile>(&raw).ok())
+    {
+        return Ok(VaultEntry {
+            id: meta.id,
+            name: meta.name,
+            path: vault_dir.to_string_lossy().to_string(),
+            created_at: meta.created_at,
+            updated_at: now,
+            storage_kind: "tauri-fs".to_string(),
+        });
     }
 
     fs::create_dir_all(&meta_dir).map_err(|e| format!("Could not initialize vault folder: {e}"))?;
@@ -361,28 +367,27 @@ fn walk_vault_dir(
         if file_name.starts_with('.') {
             continue;
         }
+        let Some(rel) = to_posix_rel(root, &entry_path) else {
+            continue;
+        };
         if entry_path.is_dir() {
-            if let Some(rel) = to_posix_rel(root, &entry_path) {
-                let parent_rel = entry_path.parent().and_then(|p| to_posix_rel(root, p));
-                folders.push(RawFolder {
-                    name: file_name,
-                    relative_path: rel,
-                    parent_relative_path: parent_rel,
-                });
-                walk_vault_dir(root, &entry_path, folders, files)?;
-            }
+            let parent_rel = entry_path.parent().and_then(|p| to_posix_rel(root, p));
+            folders.push(RawFolder {
+                name: file_name,
+                relative_path: rel,
+                parent_relative_path: parent_rel,
+            });
+            walk_vault_dir(root, &entry_path, folders, files)?;
         } else if entry_path.is_file() && file_name.to_ascii_lowercase().ends_with(FILE_EXT) {
-            if let Some(rel) = to_posix_rel(root, &entry_path) {
-                let folder_rel = entry_path.parent().and_then(|p| to_posix_rel(root, p));
-                let content = fs::read_to_string(&entry_path).unwrap_or_default();
-                files.push(RawFile {
-                    name: file_name,
-                    relative_path: rel,
-                    folder_relative_path: folder_rel,
-                    content,
-                    updated_at: now_iso_millis(),
-                });
-            }
+            let folder_rel = entry_path.parent().and_then(|p| to_posix_rel(root, p));
+            let content = fs::read_to_string(&entry_path).unwrap_or_default();
+            files.push(RawFile {
+                name: file_name,
+                relative_path: rel,
+                folder_relative_path: folder_rel,
+                content,
+                updated_at: now_iso_millis(),
+            });
         }
     }
     Ok(())
