@@ -1,6 +1,6 @@
 [package]
 name = "archflow"
-version = "0.1.0"
+version = "0.2.0"
 description = "ArchFlow desktop application"
 authors = ["ArchFlow Contributors"]
 license = "MIT"
