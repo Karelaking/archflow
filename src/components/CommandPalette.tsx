@@ -78,6 +78,8 @@ export function CommandPalette() {
   const setVaultExplorerOpen = useDiagramStore((s) => s.setVaultExplorerOpen);
   const requestFocusNode = useDiagramStore((s) => s.requestFocusNode);
   const clearActivePage = useDiagramStore((s) => s.clearActivePage);
+  const setActiveView = useDiagramStore((s) => s.setActiveView);
+  const refreshActiveVault = useDiagramStore((s) => s.refreshActiveVault);
 
   const activePage = pages.find((p) => p.id === activePageId) ?? null;
 
@@ -123,6 +125,18 @@ export function CommandPalette() {
   const items = useMemo<CommandItem[]>(() => {
     const folderNameById = new Map(folders.map((f) => [f.id, f.path]));
     const list: CommandItem[] = [
+      {
+        id: "go-home",
+        group: "Vault",
+        label: "Open Home (manage files & folders)",
+        run: () => setActiveView("home"),
+      },
+      {
+        id: "refresh-vault",
+        group: "Vault",
+        label: "Refresh vault files from disk",
+        run: () => void refreshActiveVault(),
+      },
       {
         id: "new-file-root",
         group: "Vault",
@@ -231,11 +245,13 @@ export function CommandPalette() {
     query,
     requestFocusNode,
     setActivePage,
+    setActiveView,
     setCodeDrawerOpen,
     setImportOpen,
     setVaultExplorerOpen,
     setVaultModalOpen,
     switchVault,
+    refreshActiveVault,
     vaults,
   ]);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { makeId } from "@/src/lib/nodeFactory";
+import { makeId, normalizeNodeType } from "@/src/lib/nodeFactory";
 import { LLD_TEMPLATES } from "@/src/lib/templates";
 import type { LldEdge, LldNode } from "@/src/types/lld";
 import type {
@@ -191,14 +191,227 @@ export type PickDirectoryResult =
   | { status: "unsupported" }
   | { status: "error"; message: string };
 
+interface BrowserPickedHandle {
+  name: string;
+  entries?: () => AsyncIterable<[string, BrowserFsHandle]>;
+}
+
+interface BrowserFsFileHandle {
+  kind: "file";
+  name: string;
+  getFile: () => Promise<File>;
+}
+
+interface BrowserFsDirHandle {
+  kind: "directory";
+  name: string;
+  entries: () => AsyncIterable<[string, BrowserFsHandle]>;
+}
+
+type BrowserFsHandle = BrowserFsFileHandle | BrowserFsDirHandle;
+
+interface PickedBrowserContents {
+  labelPath: string;
+  folders: VaultFolder[];
+  files: VaultFile[];
+}
+
+// Holds the most recently picked folder's contents in browser mode so
+// `openExistingVault()` actually imports existing subfolders & files.
+let lastPickedBrowserContents: PickedBrowserContents | null = null;
+
+function parseImportedFileJson(
+  fileName: string,
+  content: string,
+  fallbackUpdatedAt: string
+): { isDiagram: boolean; id: string; name: string; updatedAt: string; nodes: LldNode[]; edges: LldEdge[] } {
+  const isArchflowExt = fileName.toLowerCase().endsWith(FILE_EXT);
+  const cleanName = fileName.replace(/\.archflow\.json$/i, "").replace(/\.json$/i, "");
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    const val = JSON.parse(content) as unknown;
+    if (val && typeof val === "object") parsed = val as Record<string, unknown>;
+  } catch {
+    parsed = null;
+  }
+
+  if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+    return {
+      isDiagram: true,
+      id: typeof parsed.id === "string" ? parsed.id : makeId("file"),
+      name: typeof parsed.name === "string" && parsed.name.trim() ? parsed.name : cleanName,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : fallbackUpdatedAt,
+      nodes: (parsed.nodes as LldNode[]).map(normalizeNodeType),
+      edges: parsed.edges as LldEdge[],
+    };
+  }
+
+  // Legacy multi-page ArchFlow workspace export: take first page cleanly
+  if (
+    parsed &&
+    parsed.app === "ArchFlow" &&
+    Array.isArray(parsed.pages) &&
+    parsed.pages.length > 0 &&
+    parsed.pages[0] &&
+    typeof parsed.pages[0] === "object"
+  ) {
+    const p0 = parsed.pages[0] as Record<string, unknown>;
+    return {
+      isDiagram: true,
+      id: typeof p0.id === "string" ? p0.id : makeId("file"),
+      name: typeof p0.name === "string" && p0.name.trim() ? p0.name : cleanName,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : fallbackUpdatedAt,
+      nodes: Array.isArray(p0.nodes) ? (p0.nodes as LldNode[]).map(normalizeNodeType) : [],
+      edges: Array.isArray(p0.edges) ? (p0.edges as LldEdge[]) : [],
+    };
+  }
+
+  return {
+    isDiagram: isArchflowExt,
+    id: makeId("file"),
+    name: cleanName,
+    updatedAt: fallbackUpdatedAt,
+    nodes: [],
+    edges: [],
+  };
+}
+
+async function readBrowserDirectoryHandle(
+  rootHandle: BrowserPickedHandle
+): Promise<PickedBrowserContents> {
+  const folders: VaultFolder[] = [];
+  const files: VaultFile[] = [];
+  const now = new Date().toISOString();
+
+  async function walk(
+    dir: BrowserPickedHandle,
+    parentId: string | null,
+    parentPath: string
+  ) {
+    if (typeof dir.entries !== "function") return;
+    for await (const [entryName, handle] of dir.entries()) {
+      if (entryName.startsWith(".") || entryName === "node_modules") continue;
+      const relPath = joinPosixPath(parentPath, entryName);
+      if (handle.kind === "directory") {
+        const folderId = makeId("folder");
+        folders.push({
+          id: folderId,
+          name: entryName,
+          parentId,
+          path: relPath,
+          createdAt: now,
+        });
+        await walk(handle, folderId, relPath);
+      } else if (handle.kind === "file") {
+        const lower = entryName.toLowerCase();
+        if (!lower.endsWith(FILE_EXT) && !lower.endsWith(".json")) continue;
+        try {
+          const f = await handle.getFile();
+          const text = await f.text();
+          const parsed = parseImportedFileJson(
+            entryName,
+            text,
+            new Date(f.lastModified || Date.now()).toISOString()
+          );
+          if (!parsed.isDiagram) continue;
+          files.push({
+            id: parsed.id,
+            name: parsed.name,
+            folderId: parentId,
+            path: relPath,
+            updatedAt: parsed.updatedAt,
+            nodes: parsed.nodes,
+            edges: parsed.edges,
+          });
+        } catch {
+          // ignore unreadable file
+        }
+      }
+    }
+  }
+
+  await walk(rootHandle, null, "");
+  return { labelPath: `~/${rootHandle.name}`, folders, files };
+}
+
+async function readBrowserFileList(fileList: FileList): Promise<PickedBrowserContents> {
+  const firstRel = fileList[0]?.webkitRelativePath || "";
+  const rootName = firstRel.split("/")[0] || "Opened Vault";
+  const now = new Date().toISOString();
+  const folderIdByPath = new Map<string, string>();
+  const folders: VaultFolder[] = [];
+  const files: VaultFile[] = [];
+
+  const ensureFolderPath = (relFolderPath: string): string | null => {
+    if (!relFolderPath) return null;
+    const existing = folderIdByPath.get(relFolderPath);
+    if (existing) return existing;
+    const parts = relFolderPath.split("/").filter(Boolean);
+    let currentPath = "";
+    let parentId: string | null = null;
+    for (const part of parts) {
+      if (part.startsWith(".") || part === "node_modules") return null;
+      currentPath = joinPosixPath(currentPath, part);
+      let id = folderIdByPath.get(currentPath);
+      if (!id) {
+        id = makeId("folder");
+        folderIdByPath.set(currentPath, id);
+        folders.push({
+          id,
+          name: part,
+          parentId,
+          path: currentPath,
+          createdAt: now,
+        });
+      }
+      parentId = id;
+    }
+    return parentId;
+  };
+
+  for (const file of Array.from(fileList)) {
+    const rawRel = file.webkitRelativePath || file.name;
+    const parts = rawRel.split("/").filter(Boolean);
+    // Strip the picked root folder name from the relative path
+    const innerParts = parts.length > 1 ? parts.slice(1) : parts;
+    if (innerParts.some((p) => p.startsWith(".") || p === "node_modules")) continue;
+    const fileName = innerParts[innerParts.length - 1];
+    const folderRel = innerParts.slice(0, -1).join("/");
+    const folderId = ensureFolderPath(folderRel);
+
+    const lower = fileName.toLowerCase();
+    if (!lower.endsWith(FILE_EXT) && !lower.endsWith(".json")) continue;
+    try {
+      const text = await file.text();
+      const parsed = parseImportedFileJson(
+        fileName,
+        text,
+        new Date(file.lastModified || Date.now()).toISOString()
+      );
+      if (!parsed.isDiagram) continue;
+      files.push({
+        id: parsed.id,
+        name: parsed.name,
+        folderId,
+        path: joinPosixPath(folderRel, fileName),
+        updatedAt: parsed.updatedAt,
+        nodes: parsed.nodes,
+        edges: parsed.edges,
+      });
+    } catch {
+      // ignore unreadable file
+    }
+  }
+
+  return { labelPath: `~/${rootName}`, folders, files };
+}
+
 interface DirectoryPickerWindow extends Window {
   showDirectoryPicker?: (options?: {
     id?: string;
     mode?: "read" | "readwrite";
     startIn?: "desktop" | "documents" | "downloads" | "home";
-  }) => Promise<{
-    name: string;
-  }>;
+  }) => Promise<BrowserPickedHandle>;
 }
 
 /**
@@ -247,9 +460,10 @@ export function pickDirectoryViaInput(): Promise<PickDirectoryResult> {
         });
         return;
       }
-      const rel = files[0].webkitRelativePath || "";
-      const folderName = rel.split("/")[0] || files[0].name;
-      finish({ status: "picked", path: `~/${folderName}` });
+      void readBrowserFileList(files).then((snapshot) => {
+        lastPickedBrowserContents = snapshot;
+        finish({ status: "picked", path: snapshot.labelPath });
+      });
     });
 
     input.addEventListener("cancel", () => {
@@ -296,6 +510,11 @@ export async function pickVaultDirectory(): Promise<PickDirectoryResult> {
           startIn: "documents",
         });
         if (handle?.name) {
+          try {
+            lastPickedBrowserContents = await readBrowserDirectoryHandle(handle);
+          } catch {
+            lastPickedBrowserContents = null;
+          }
           return { status: "picked", path: `~/${handle.name}` };
         }
         return { status: "cancelled" };
@@ -400,8 +619,25 @@ export async function openExistingVault(path: string): Promise<VaultSnapshot> {
     return { vault, ...contents };
   }
 
-  // Browser mode: create/register a local vault pointing at that display name
+  // Browser mode: import the real subfolders and files scanned during folder pick
   const fallbackName = trimmed.split(/[\\/]/).filter(Boolean).pop() || "Opened Vault";
+  const picked = lastPickedBrowserContents;
+  lastPickedBrowserContents = null;
+  if (picked && (picked.labelPath === trimmed || picked.folders.length > 0 || picked.files.length > 0)) {
+    const now = new Date().toISOString();
+    const id = makeId("vault");
+    const vault: VaultEntry = {
+      id,
+      name: fallbackName,
+      path: trimmed,
+      createdAt: now,
+      updatedAt: now,
+      storageKind: "browser",
+    };
+    writeBrowserVaultData(id, { folders: picked.folders, files: picked.files });
+    return { vault, folders: picked.folders, files: picked.files };
+  }
+
   return createVault({
     name: fallbackName,
     parentPath: trimmed,
@@ -451,27 +687,22 @@ export async function loadVaultContents(
       };
     });
 
-    const files: VaultFile[] = raw.files.map((file) => {
-      let parsed: Partial<VaultFileDocument> = {};
-      try {
-        parsed = JSON.parse(file.content) as Partial<VaultFileDocument>;
-      } catch {
-        parsed = {};
-      }
-      const fallbackName = file.name.replace(/\.archflow\.json$/i, "");
-      return {
-        id: typeof parsed.id === "string" ? parsed.id : makeId("file"),
-        name: typeof parsed.name === "string" && parsed.name.trim() ? parsed.name : fallbackName,
+    const files: VaultFile[] = [];
+    for (const file of raw.files) {
+      const parsed = parseImportedFileJson(file.name, file.content, file.updatedAt);
+      if (!parsed.isDiagram) continue;
+      files.push({
+        id: parsed.id,
+        name: parsed.name,
         folderId: file.folderRelativePath
           ? (folderIdByPath.get(file.folderRelativePath) ?? null)
           : null,
         path: file.relativePath,
-        updatedAt:
-          typeof parsed.updatedAt === "string" ? parsed.updatedAt : file.updatedAt,
-        nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
-        edges: Array.isArray(parsed.edges) ? parsed.edges : [],
-      };
-    });
+        updatedAt: parsed.updatedAt,
+        nodes: parsed.nodes,
+        edges: parsed.edges,
+      });
+    }
 
     return { folders, files };
   }

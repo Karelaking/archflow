@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { CanvasWorkspace } from "@/src/components/CanvasWorkspace";
 import { CodeDrawer } from "@/src/components/CodeDrawer";
 import { CommandPalette } from "@/src/components/CommandPalette";
+import { HomeView } from "@/src/components/HomeView";
 import { ImportDialog } from "@/src/components/ImportDialog";
 import { LeftPalette } from "@/src/components/LeftPalette";
 import { RightInspector } from "@/src/components/RightInspector";
@@ -18,6 +19,7 @@ export function ArchFlowStudio() {
 
   const hydrated = useDiagramStore((s) => s.hydrated);
   const vaults = useDiagramStore((s) => s.vaults);
+  const activeView = useDiagramStore((s) => s.activeView);
   const vaultModalOpen = useDiagramStore((s) => s.vaultModalOpen);
   const setVaultModalOpen = useDiagramStore((s) => s.setVaultModalOpen);
 
@@ -89,16 +91,24 @@ export function ArchFlowStudio() {
   return (
     <ReactFlowProvider>
       <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
-        <TopBar canvasContainerRef={canvasContainerRef} />
+        {activeView === "canvas" ? (
+          <TopBar canvasContainerRef={canvasContainerRef} />
+        ) : null}
 
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <VaultExplorer />
-          <LeftPalette />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <CanvasWorkspace canvasContainerRef={canvasContainerRef} />
-            <CodeDrawer />
-          </div>
-          <RightInspector />
+          {activeView === "home" ? (
+            <HomeView />
+          ) : (
+            <>
+              <LeftPalette />
+              <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                <CanvasWorkspace canvasContainerRef={canvasContainerRef} />
+                <CodeDrawer />
+              </div>
+              <RightInspector />
+            </>
+          )}
         </div>
 
         <CommandPalette />

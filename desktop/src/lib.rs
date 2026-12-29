@@ -364,7 +364,7 @@ fn walk_vault_dir(
     for entry in entries.flatten() {
         let entry_path = entry.path();
         let file_name = entry.file_name().to_string_lossy().to_string();
-        if file_name.starts_with('.') {
+        if file_name.starts_with('.') || file_name == "node_modules" {
             continue;
         }
         let Some(rel) = to_posix_rel(root, &entry_path) else {
@@ -378,16 +378,26 @@ fn walk_vault_dir(
                 parent_relative_path: parent_rel,
             });
             walk_vault_dir(root, &entry_path, folders, files)?;
-        } else if entry_path.is_file() && file_name.to_ascii_lowercase().ends_with(FILE_EXT) {
-            let folder_rel = entry_path.parent().and_then(|p| to_posix_rel(root, p));
-            let content = fs::read_to_string(&entry_path).unwrap_or_default();
-            files.push(RawFile {
-                name: file_name,
-                relative_path: rel,
-                folder_relative_path: folder_rel,
-                content,
-                updated_at: now_iso_millis(),
-            });
+        } else if entry_path.is_file() {
+            let lower = file_name.to_ascii_lowercase();
+            if lower.ends_with(FILE_EXT) || lower.ends_with(".json") {
+                let folder_rel = entry_path.parent().and_then(|p| to_posix_rel(root, p));
+                let content = fs::read_to_string(&entry_path).unwrap_or_default();
+                let updated_at = entry_path
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_millis().to_string())
+                    .unwrap_or_else(now_iso_millis);
+                files.push(RawFile {
+                    name: file_name,
+                    relative_path: rel,
+                    folder_relative_path: folder_rel,
+                    content,
+                    updated_at,
+                });
+            }
         }
     }
     Ok(())

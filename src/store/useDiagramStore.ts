@@ -98,6 +98,7 @@ interface Snapshot {
 }
 
 export type VaultModalMode = "create" | "open" | null;
+export type WorkspaceView = "home" | "canvas";
 
 interface DiagramStore {
   hydrated: boolean;
@@ -107,6 +108,7 @@ interface DiagramStore {
   files: VaultFile[];
   vaultModalOpen: VaultModalMode;
   vaultExplorerOpen: boolean;
+  activeView: WorkspaceView;
 
   pages: DiagramPage[];
   activePageId: string;
@@ -140,7 +142,9 @@ interface DiagramStore {
     includeStarters: boolean;
   }) => Promise<void>;
   openVaultAndActivate: (path: string) => Promise<void>;
+  refreshActiveVault: () => Promise<void>;
   switchVault: (vaultId: string) => Promise<void>;
+  setActiveView: (view: WorkspaceView) => void;
   removeVaultFromList: (vaultId: string) => Promise<void>;
   createFolder: (name: string, parentId?: string | null) => VaultFolder | null;
   renameFolder: (folderId: string, name: string) => void;
@@ -258,7 +262,8 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   folders: [],
   files: [],
   vaultModalOpen: null,
-  vaultExplorerOpen: false,
+  vaultExplorerOpen: true,
+  activeView: "home",
 
   pages: [],
   activePageId: "",
@@ -362,22 +367,22 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
 
   openVaultAndActivate: async (path) => {
     const snapshot = await openExistingVault(path);
-    const existing = get().vaults.find(
+    const existingIdx = get().vaults.findIndex(
       (v) => v.path === snapshot.vault.path || v.id === snapshot.vault.id
     );
-    const vaultEntry = existing ?? snapshot.vault;
-    const nextVaults = existing
-      ? get().vaults
-      : [...get().vaults, snapshot.vault];
+    const nextVaults =
+      existingIdx >= 0
+        ? get().vaults.map((v, i) => (i === existingIdx ? snapshot.vault : v))
+        : [...get().vaults, snapshot.vault];
     await saveVaultRegistry({
       schemaVersion: 1,
       vaults: nextVaults,
-      activeVaultId: vaultEntry.id,
+      activeVaultId: snapshot.vault.id,
     });
     const pages = snapshot.files.map(pageFromFile);
     set({
       vaults: nextVaults,
-      activeVaultId: vaultEntry.id,
+      activeVaultId: snapshot.vault.id,
       folders: snapshot.folders,
       files: snapshot.files,
       pages,
@@ -388,8 +393,28 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
       future: [],
       vaultModalOpen: null,
       vaultExplorerOpen: true,
+      activeView: "home",
     });
   },
+
+  refreshActiveVault: async () => {
+    const vault = get().vaults.find((v) => v.id === get().activeVaultId);
+    if (!vault) return;
+    const contents = await loadVaultContents(vault);
+    const pages = contents.files.map(pageFromFile);
+    const currentId = get().activePageId;
+    const nextActiveId = pages.some((p) => p.id === currentId)
+      ? currentId
+      : (pages[0]?.id ?? "");
+    set({
+      folders: contents.folders,
+      files: contents.files,
+      pages,
+      activePageId: nextActiveId,
+    });
+  },
+
+  setActiveView: (activeView) => set({ activeView }),
 
   switchVault: async (vaultId) => {
     const vault = get().vaults.find((v) => v.id === vaultId);
@@ -557,6 +582,7 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
       files: nextFiles,
       pages: nextPages,
       activePageId: id,
+      activeView: "canvas",
       selectedNodeId: null,
       selectedEdgeId: null,
     });
@@ -635,7 +661,12 @@ export const useDiagramStore = create<DiagramStore>((set, get) => ({
   },
 
   setActivePage: (pageId) => {
-    set({ activePageId: pageId, selectedNodeId: null, selectedEdgeId: null });
+    set({
+      activePageId: pageId,
+      activeView: "canvas",
+      selectedNodeId: null,
+      selectedEdgeId: null,
+    });
   },
 
   addPage: (name, folderId = null) => {

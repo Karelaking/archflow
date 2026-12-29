@@ -10,6 +10,7 @@ import {
   DownloadBarDownIcon,
   FilterHorizontalIcon,
   FolderIcon,
+  HomeIcon,
   LaptopIcon,
   LayerThreeIcon,
   LayoutGridStackDownIcon,
@@ -63,6 +64,8 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
 
   const vaultExplorerOpen = useDiagramStore((s) => s.vaultExplorerOpen);
   const setVaultExplorerOpen = useDiagramStore((s) => s.setVaultExplorerOpen);
+  const activeView = useDiagramStore((s) => s.activeView);
+  const setActiveView = useDiagramStore((s) => s.setActiveView);
   const setVaultModalOpen = useDiagramStore((s) => s.setVaultModalOpen);
   const switchVault = useDiagramStore((s) => s.switchVault);
   const createFile = useDiagramStore((s) => s.createFile);
@@ -162,6 +165,18 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
           <AppIcon icon={SidebarMenuIcon} size={15} strokeWidth={1.65} />
         </Button>
 
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setActiveView(activeView === "home" ? "canvas" : "home")}
+          aria-label="Toggle Home view"
+          aria-pressed={activeView === "home"}
+          title="Home (files & folders)"
+          className="rounded-lg text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+        >
+          <AppIcon icon={HomeIcon} size={15} strokeWidth={1.65} />
+        </Button>
+
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -242,7 +257,7 @@ export function TopBar({ canvasContainerRef }: TopBarProps) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {activePage ? (
+        {activePage && activeView === "canvas" ? (
           <>
             <span
               className="mx-0.5 hidden h-3.5 w-px shrink-0 bg-border md:block"
