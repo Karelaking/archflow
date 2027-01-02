@@ -222,8 +222,8 @@ importers:
         specifier: ^8.6.0
         version: 8.6.0(react@19.3.1)
       html-to-image:
-        specifier: ^2.3.22
-        version: 2.3.22
+        specifier: ^2.3.86
+        version: 2.3.86
       input-otp:
         specifier: ^1.5.0
         version: 1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2416,8 +2416,8 @@ packages:
     resolution: {integrity: sha512-ORUEDMQ9CkwDKKg4hAwMiCQ4famgD9kSsVzpfsDlyviBRWJ1As3M9yaJvpIH702Ru7MJGFnOLeabeHKxwqE/5A==}
     engines: {node: '>=22.18.0'}
 
-  html-to-image@2.3.22:
-    resolution: {integrity: sha512-Ikd3V8Y5kMPnbvXOjMQVj2+kwWk50bxYbyLQpDCJbHSngalnKPf9JEXmswmaPq1k0w2uGvLo8m8MAg+92WJQEA==}
+  html-to-image@2.3.86:
+    resolution: {integrity: sha512-RUUObPoFenzhiBe2qjL4dkIIFvVZhz7fJegyczPysK67GbUkWIuS7ryO28S4ST+WRjJbrDRx9Sm+lp6ppZ3CKw==}
 
   html-void-elements@3.0.0:
     resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
@@ -5908,7 +5908,7 @@ snapshots:
 
   hookified@3.3.1: {}
 
-  html-to-image@2.3.22: {}
+  html-to-image@2.3.86: {}
 
   html-void-elements@3.0.0: {}
 
